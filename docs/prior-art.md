@@ -1,5 +1,13 @@
 # Prior art — how everyone else remaps keys
 
+> **Note (Nov 2026 rewrite):** these notes were written for the earlier
+> KeyLex prototype, which intercepted keys itself (evdev/uinput, a Windows
+> hook) and routed them to native app APIs. Keylex is now a config
+> compiler (see [../README.md](../README.md)), so references below to
+> `src/capture/`, `targets.toml` or `protocol.md` point into git history.
+> The survey still matters for the planned runtime layer in
+> [roadmap.md](roadmap.md).
+
 Status: **research notes**, not a spec. This document exists so design
 decisions in Keylex (the action vocabulary, the capture/dispatch split, the
 fallback tiers) can be checked against what other remapping tools already

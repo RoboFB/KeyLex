@@ -1,0 +1,161 @@
+# keylex.toml: all your keybindings, in one place.
+#
+#   keylex check             find mistakes and conflicts
+#   keylex apply --dry-run   see what would change
+#   keylex apply             write the files (originals are backed up)
+#   keylex actions           list every shared action
+#   keylex keys              list every key name
+#
+# Keys name a *position*, spelled as on a US keyboard. On a German keyboard
+# `ctrl+z` is the key labeled Y. Change `layout` to match your keyboard:
+# it only matters for terminals/shells, which see characters, not positions.
+layout = "us"   # or "de"
+
+# ---------------------------------------------------------------------------
+# One [[bind]] per shortcut. Pick what it does with ONE of:
+#   action = "tab.close"     shared action, every app that knows it gets it
+#   run    = "kitty"         launch a program (desktop targets)
+#   native = { vscode = "workbench.action.zenMode" }   an app's own command
+# Optional:
+#   only   = ["vscode"]      restrict to some targets
+#   native = { ... }         next to `action`, overrides it for one target
+# ---------------------------------------------------------------------------
+
+# --- Tabs and files: the same keys in every app ---------------------------
+[[bind]]
+keys = "ctrl+w"
+action = "tab.close"
+
+[[bind]]
+keys = "ctrl+t"
+action = "tab.new"
+
+[[bind]]
+keys = "ctrl+shift+t"
+action = "tab.reopen"
+
+[[bind]]
+keys = "ctrl+pagedown"
+action = "tab.next"
+
+[[bind]]
+keys = "ctrl+pageup"
+action = "tab.prev"
+
+[[bind]]
+keys = "ctrl+s"
+action = "file.save"
+
+# --- Search ---------------------------------------------------------------
+[[bind]]
+keys = "ctrl+p"
+action = "search.files"
+
+[[bind]]
+keys = "ctrl+shift+p"
+action = "search.commands"
+
+[[bind]]
+keys = "ctrl+r"
+action = "search.history"
+
+# --- Editing: VS Code and fish behave the same ------------------------------
+[[bind]]
+keys = "ctrl+z"
+action = "edit.undo"
+
+[[bind]]
+keys = "ctrl+y"
+action = "edit.redo"
+
+[[bind]]
+keys = "ctrl+left"
+action = "word.left"
+
+[[bind]]
+keys = "ctrl+right"
+action = "word.right"
+
+[[bind]]
+keys = "ctrl+backspace"
+action = "word.delete_back"
+
+[[bind]]
+keys = "ctrl+delete"
+action = "word.delete_forward"
+
+[[bind]]
+keys = "ctrl+slash"
+action = "edit.comment"
+
+[[bind]]
+keys = "ctrl+backquote"
+action = "terminal.toggle"
+
+# --- Windows and desktops: Super + vim direction keys -----------------------
+[[bind]]
+keys = "super+h"
+action = "window.focus_left"
+
+[[bind]]
+keys = "super+j"
+action = "window.focus_down"
+
+[[bind]]
+keys = "super+k"
+action = "window.focus_up"
+
+[[bind]]
+keys = "super+l"
+action = "window.focus_right"
+
+[[bind]]
+keys = "super+shift+h"
+action = "window.move_left"
+
+[[bind]]
+keys = "super+shift+j"
+action = "window.move_down"
+
+[[bind]]
+keys = "super+shift+k"
+action = "window.move_up"
+
+[[bind]]
+keys = "super+shift+l"
+action = "window.move_right"
+
+[[bind]]
+keys = "super+q"
+action = "window.close"
+
+[[bind]]
+keys = "super+f"
+action = "window.fullscreen"
+
+[[bind]]
+keys = "super+m"
+action = "window.maximize"
+
+[[bind]]
+keys = "super+pagedown"
+action = "workspace.next"
+
+[[bind]]
+keys = "super+pageup"
+action = "workspace.prev"
+
+[[bind]]
+keys = "super+escape"
+action = "system.lock"
+
+# --- Launchers: same key, a different program per OS -----------------------
+[[bind]]
+keys = "super+enter"
+run = "kitty"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+enter"
+run = "wt"
+only = ["windows"]
