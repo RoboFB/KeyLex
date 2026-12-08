@@ -7,8 +7,8 @@
 #   keylex keys              list every key name
 #
 # Keys name a *position*, spelled as on a US keyboard. On a German keyboard
-# `ctrl+z` is the key labeled Y. Change `layout` to match your keyboard:
-# it only matters for terminals/shells, which see characters, not positions.
+# `ctrl+z` is the key labeled Y. Set `layout` to your keyboard: it only
+# matters for terminals/shells, which see characters, not positions.
 layout = "us"   # or "de"
 
 # ---------------------------------------------------------------------------
@@ -19,9 +19,28 @@ layout = "us"   # or "de"
 # Optional:
 #   only   = ["vscode"]      restrict to some targets
 #   native = { ... }         next to `action`, overrides it for one target
+#
+# How these defaults were chosen (details: docs/research/shortcuts.md):
+# - Each chord is already the default in several big tools, so existing
+#   muscle memory keeps working.
+# - Only letters, digits, arrows, Enter, Space, Escape, F-keys and
+#   PgUp/PgDn. Keys like / ` ; = [ ] sit somewhere else (or behind Shift,
+#   AltGr or a dead key) on German and other layouts.
+# - No Ctrl+Alt chords: on Windows, AltGr *is* Ctrl+Alt, so they would
+#   swallow characters like @ [ ] { } on German keyboards.
+# - Not bound on purpose:
+#     Super+L      locks the screen on Windows (can't be taken over),
+#                  GNOME and KDE
+#     Super+Q/C    opposite meanings across desktops (Hyprland opens a
+#                  terminal, niri closes), and Win+C is Copilot
+#     Super+M      exits Hyprland in its example config
+#     toggle comment, terminal panel: VS Code's defaults (Ctrl+# and
+#                  Ctrl+Ö on German layouts) already sit on the right key
+# - Hyprland runs *every* bind for a chord. If your own hyprland.lua binds
+#   one of the chords below, remove it there.
 # ---------------------------------------------------------------------------
 
-# --- Tabs and files: the same keys in every app ---------------------------
+# --- Tabs and files: the same keys as every browser -------------------------
 [[bind]]
 keys = "ctrl+w"
 action = "tab.close"
@@ -46,7 +65,7 @@ action = "tab.prev"
 keys = "ctrl+s"
 action = "file.save"
 
-# --- Search ---------------------------------------------------------------
+# --- Search -----------------------------------------------------------------
 [[bind]]
 keys = "ctrl+p"
 action = "search.files"
@@ -54,6 +73,10 @@ action = "search.files"
 [[bind]]
 keys = "ctrl+shift+p"
 action = "search.commands"
+
+[[bind]]
+keys = "ctrl+shift+f"
+action = "search.text"
 
 [[bind]]
 keys = "ctrl+r"
@@ -64,6 +87,8 @@ action = "search.history"
 keys = "ctrl+z"
 action = "edit.undo"
 
+# Ctrl+Y is redo in Word and VS Code on Windows, and works in fish. Terminals
+# can't tell Ctrl+Shift+Z apart from Ctrl+Z, so it isn't used here.
 [[bind]]
 keys = "ctrl+y"
 action = "edit.redo"
@@ -84,15 +109,22 @@ action = "word.delete_back"
 keys = "ctrl+delete"
 action = "word.delete_forward"
 
+# --- Code navigation (VS Code defaults, made explicit) ----------------------
 [[bind]]
-keys = "ctrl+slash"
-action = "edit.comment"
+keys = "f12"
+action = "go.definition"
 
 [[bind]]
-keys = "ctrl+backquote"
-action = "terminal.toggle"
+keys = "alt+left"
+action = "go.back"
 
-# --- Windows and desktops: Super + vim direction keys -----------------------
+[[bind]]
+keys = "alt+right"
+action = "go.forward"
+
+# --- Windows: Super + vim direction keys (Hyprland) -------------------------
+# Super+L is skipped (screen lock elsewhere), so focus right uses the arrow
+# key, and Super+arrows work for every direction.
 [[bind]]
 keys = "super+h"
 action = "window.focus_left"
@@ -106,9 +138,26 @@ keys = "super+k"
 action = "window.focus_up"
 
 [[bind]]
-keys = "super+l"
-action = "window.focus_right"
+keys = "super+left"
+action = "window.focus_left"
+only = ["hyprland"]
 
+[[bind]]
+keys = "super+down"
+action = "window.focus_down"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+up"
+action = "window.focus_up"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+right"
+action = "window.focus_right"
+only = ["hyprland"]
+
+# Moving windows: Hyprland moves them, Windows snaps them (Win+arrows).
 [[bind]]
 keys = "super+shift+h"
 action = "window.move_left"
@@ -125,8 +174,9 @@ action = "window.move_up"
 keys = "super+shift+l"
 action = "window.move_right"
 
+# i3/sway convention; Alt+F4 keeps working everywhere as well.
 [[bind]]
-keys = "super+q"
+keys = "super+shift+q"
 action = "window.close"
 
 [[bind]]
@@ -134,9 +184,15 @@ keys = "super+f"
 action = "window.fullscreen"
 
 [[bind]]
-keys = "super+m"
+keys = "super+shift+f"
 action = "window.maximize"
 
+[[bind]]
+keys = "super+shift+space"
+action = "window.float"
+
+# --- Workspaces and session -------------------------------------------------
+# Same chords as GNOME's workspace switching.
 [[bind]]
 keys = "super+pagedown"
 action = "workspace.next"
@@ -145,8 +201,9 @@ action = "workspace.next"
 keys = "super+pageup"
 action = "workspace.prev"
 
+# Win+L stays the native lock on Windows; this chord locks on both.
 [[bind]]
-keys = "super+escape"
+keys = "super+alt+l"
 action = "system.lock"
 
 # --- Launchers: same key, a different program per OS -----------------------
