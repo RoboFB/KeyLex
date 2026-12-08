@@ -107,7 +107,7 @@ files. Two setups work:
 ## Documentation
 
 - [docs/research/shortcuts.md](docs/research/shortcuts.md): verified research on the most used and most productive shortcuts across OSes and apps, plus HCI studies on shortcut adoption (raw notes in `docs/research/notes/`)
-- [docs/research/website-shortcuts.md](docs/research/website-shortcuts.md): shortcuts web apps define themselves (Gmail, GitHub, YouTube, Jira, Notion) and how KeyLex could cover them
+- [docs/research/website-shortcuts.md](docs/research/website-shortcuts.md): verified research on shortcuts web apps define (Google, Microsoft 365, GitHub/GitLab, SaaS tools, social sites) and their conflicts with browsers, extensions, screen readers and German layouts (raw notes in `docs/research/notes/websites/`)
 - [docs/config.md](docs/config.md): full config reference
 - [docs/targets.md](docs/targets.md): every target's actions, quirks and limits
 - [docs/adding-a-target.md](docs/adding-a-target.md): write a new generator
