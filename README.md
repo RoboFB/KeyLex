@@ -106,6 +106,7 @@ files. Two setups work:
 
 ## Documentation
 
+- [docs/research/shortcuts.md](docs/research/shortcuts.md): verified research on the most used and most productive shortcuts across OSes and apps, plus HCI studies on shortcut adoption (raw notes in `docs/research/notes/`)
 - [docs/config.md](docs/config.md): full config reference
 - [docs/targets.md](docs/targets.md): every target's actions, quirks and limits
 - [docs/adding-a-target.md](docs/adding-a-target.md): write a new generator

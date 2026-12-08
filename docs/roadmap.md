@@ -17,6 +17,14 @@ the config file a program already reads; only add a runtime component
 
 ## Features
 
+- **Better defaults from the research**: [research/shortcuts.md](research/shortcuts.md)
+  recommends changes to `examples/keylex.toml` (no Super+Q for close,
+  Super+L is lock on Windows/GNOME/KDE, avoid Ctrl+` and Ctrl+Alt chords
+  on German layouts) and a reserved-chords table per target.
+- **Shortcut overlay**: the strongest result in the HCI literature
+  (ExposeHK, 94–99% hotkey use) is showing the bindings while a modifier
+  is held. Keylex already knows every resolved binding per app.
+
 - **`when`-style context** for VS Code (e.g. only in the editor, only in
   the terminal panel).
 - **Unbinding defaults**: let a binding remove the program's default on

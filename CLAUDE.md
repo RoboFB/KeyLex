@@ -37,6 +37,8 @@ src/targets/mod.rs  Target trait, all(), MARKER
 src/targets/*.rs    one file per target
 examples/keylex.toml  starter config (`keylex init`), must stay warning-free
 docs/               user docs; keep them in sync with behaviour
+docs/research/      verified shortcut research (Dec 2026); read its
+                    "Implications for KeyLex" before changing default bindings
 ```
 
 ## Rules
