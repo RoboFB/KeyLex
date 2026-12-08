@@ -37,6 +37,31 @@ like, and its limits.
 - **`run`:** becomes `hl.dsp.exec_cmd("...")`.
 - **Scope:** desktop-wide. A Hyprland chord can't reach any app.
 
+## `gnome`: GNOME (Linux)
+
+- **Writes:** `~/.config/keylex/gnome.sh`, a script of `gsettings` calls,
+  and runs it on `apply` (only when `XDG_CURRENT_DESKTOP` contains GNOME).
+  GNOME keeps shortcuts in dconf, not a file; `gsettings` changes them per
+  user, so no root is needed.
+- **Managed settings:** `window.close/fullscreen/maximize/minimize`,
+  `window.move_*` (GNOME's half-screen tiling and maximize/unmaximize),
+  `workspace.next/prev` and `system.lock`. Each is a GNOME setting holding
+  a *list* of chords: every chord you bind to the action replaces the
+  whole list, and settings you don't bind are **reset to GNOME's
+  defaults** on every apply. So removing a binding from `keylex.toml`
+  removes it from GNOME too, and to keep a GNOME default (like Alt+F4 or
+  Super+L) you bind it explicitly, as the starter config does.
+- **No `window.focus_*`:** GNOME has no "focus the window to the left".
+  **No `run` yet:** launchers need GNOME's custom-keybinding list, which
+  Keylex would have to merge with yours; not done yet.
+- **Keys:** GNOME matches characters (keysyms), so character keys go
+  through `layout`, like for shells.
+- **`native`:** `schema key`, e.g.
+  `native = { gnome = "org.gnome.desktop.wm.keybindings toggle-above" }`.
+  A native setting is set but not reset when you remove it later.
+- Tested against the real GNOME schemas (`gsettings` with the memory
+  backend), not yet in a live session.
+
 ## `windows`: Windows 11 (AutoHotkey v2)
 
 - **Writes:** `%APPDATA%\keylex\keylex.ahk`. Needs
@@ -71,6 +96,21 @@ like, and its limits.
   `bind --function-names`.
 - **Note:** your terminal emulator sees keys first. If it uses a chord
   itself (many use ctrl+shift+t for new tabs), fish never gets it.
+
+## `tmux`
+
+- **Writes:** `~/.config/tmux/keylex.conf`. Add
+  `source-file ~/.config/tmux/keylex.conf` to your `tmux.conf` once.
+  When `apply` runs inside tmux, it reloads the file right away.
+- **Bindings** go into the root table (`bind-key -n`), so they work
+  without the prefix.
+- **Actions:** only `tab.next/prev` (tmux windows) and `pane.split`,
+  `pane.focus_*`. tmux sees every key before the shell inside it, so
+  binding `tab.close` on Ctrl+W there would take Ctrl+W away from fish.
+  `keylex check` warns when a tmux chord hides a fish binding.
+- **Keys:** same rules as fish: characters through `layout`, no super,
+  no shift+character.
+- Loaded and listed by a real tmux in testing.
 
 ## Shared actions
 

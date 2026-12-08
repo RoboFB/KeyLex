@@ -183,28 +183,31 @@ fn edit_distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// A desktop-wide chord fires before any app sees it, so the same chord
-/// bound inside an app on the same OS can never be reached there.
+/// Some targets see a key before others and keep it: a desktop-wide chord
+/// fires before any app on the same OS, and tmux sits between the terminal
+/// and the shell. The same chord bound in the inner target never fires.
 fn shadowed(out: &Output) -> Vec<String> {
+    let grabs_first = |outer: &dyn Target, inner: &dyn Target| {
+        let desktop = outer.scope() == Scope::Global
+            && inner.scope() == Scope::App
+            && inner.os().is_none_or(|os| Some(os) == outer.os());
+        desktop || outer.wraps().contains(&inner.name())
+    };
     let mut warnings = Vec::new();
-    for (global, global_binds) in out
-        .targets
-        .iter()
-        .filter(|(t, _)| t.scope() == Scope::Global)
-    {
-        for (app, app_binds) in out.targets.iter().filter(|(t, _)| t.scope() == Scope::App) {
-            if app.os().is_some_and(|os| Some(os) != global.os()) {
+    for (outer, outer_binds) in &out.targets {
+        for (inner, inner_binds) in &out.targets {
+            if !grabs_first(*outer, *inner) {
                 continue;
             }
-            for a in app_binds {
-                if let Some(g) = global_binds.iter().find(|g| g.chord == a.chord) {
+            for a in inner_binds {
+                if let Some(o) = outer_binds.iter().find(|o| o.chord == a.chord) {
                     warnings.push(format!(
                         "`{}`: {} binding `{}` is unreachable, {} grabs it for `{}` first",
                         a.chord,
-                        app.name(),
+                        inner.name(),
                         a.label,
-                        global.name(),
-                        g.label
+                        outer.name(),
+                        o.label
                     ));
                 }
             }

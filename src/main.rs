@@ -168,6 +168,10 @@ fn apply(out: &Output, dry_run: bool, only: &[String]) -> Result<(), String> {
         if skip {
             continue;
         }
+        if !target.present() {
+            println!("{:<9} skipped (not in use on this machine)", target.name());
+            continue;
+        }
         let Some(path) = target.install_path() else {
             continue;
         };
@@ -179,8 +183,28 @@ fn apply(out: &Output, dry_run: bool, only: &[String]) -> Result<(), String> {
         let change =
             install::write(&path, &content).map_err(|e| format!("{}: {e}", path.display()))?;
         report_change(*target, &path, &change);
+        if change != Change::Unchanged {
+            activate(*target, &path);
+        }
     }
     Ok(())
+}
+
+/// Runs the target's load command. A failure is reported, not fatal: the
+/// file is written either way and will be picked up on the next start.
+fn activate(target: &dyn Target, path: &Path) {
+    let Some(mut command) = target.activate(path) else {
+        return;
+    };
+    match command.status() {
+        Ok(status) if status.success() => println!("{:<9} loaded", target.name()),
+        Ok(status) => eprintln!("warning: {}: loading failed ({status})", target.name()),
+        Err(e) => eprintln!(
+            "warning: {}: could not run {:?}: {e}",
+            target.name(),
+            command.get_program()
+        ),
+    }
 }
 
 fn report_change(target: &dyn Target, path: &Path, change: &Change) {

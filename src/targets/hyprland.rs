@@ -109,6 +109,15 @@ impl Target for Hyprland {
         Some(xdg_config()?.join("hypr").join("keylex.lua"))
     }
 
+    /// Running Hyprland, or a Hyprland config folder to write into.
+    fn present(&self) -> bool {
+        std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some()
+            || self
+                .install_path()
+                .and_then(|p| p.parent().map(|d| d.is_dir()))
+                == Some(true)
+    }
+
     fn setup_hint(&self) -> Option<&'static str> {
         Some("add `require(\"keylex\")` to ~/.config/hypr/hyprland.lua once")
     }

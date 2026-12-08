@@ -174,9 +174,13 @@ action = "window.move_up"
 keys = "super+shift+l"
 action = "window.move_right"
 
-# i3/sway convention; Alt+F4 keeps working everywhere as well.
+# i3/sway convention, plus Alt+F4 which every desktop already knows.
 [[bind]]
 keys = "super+shift+q"
+action = "window.close"
+
+[[bind]]
+keys = "alt+f4"
 action = "window.close"
 
 [[bind]]
@@ -205,6 +209,54 @@ action = "workspace.prev"
 [[bind]]
 keys = "super+alt+l"
 action = "system.lock"
+
+# --- GNOME: keep its own defaults ------------------------------------------
+# A GNOME shortcut setting holds the full list of chords, so anything not
+# listed here is gone once keylex manages that setting. These keep GNOME's
+# Super+arrows tiling and Super+L lock alongside the chords above.
+[[bind]]
+keys = "super+left"
+action = "window.move_left"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+right"
+action = "window.move_right"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+up"
+action = "window.move_up"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+down"
+action = "window.move_down"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+l"
+action = "system.lock"
+only = ["gnome"]
+
+# --- Panes inside an app: Alt + vim keys (tmux, VS Code editor groups) ------
+# tmux sees these before the shell inside it, so fish never gets Alt+H/J/K/L
+# while tmux runs.
+[[bind]]
+keys = "alt+h"
+action = "pane.focus_left"
+
+[[bind]]
+keys = "alt+j"
+action = "pane.focus_down"
+
+[[bind]]
+keys = "alt+k"
+action = "pane.focus_up"
+
+[[bind]]
+keys = "alt+l"
+action = "pane.focus_right"
 
 # --- Launchers: same key, a different program per OS -----------------------
 [[bind]]

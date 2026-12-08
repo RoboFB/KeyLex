@@ -8,7 +8,7 @@ the config file a program already reads; only add a runtime component
 
 | Target | How | Notes |
 |---|---|---|
-| **GNOME** | A shell script or `dconf` keyfile that sets `org.gnome.desktop.wm.keybindings`, `org.gnome.shell.keybindings` and `custom-keybindings` via `gsettings` | GNOME keeps shortcuts in dconf, not a file, so the generated artifact is a script plus a way to undo it. Keys there are keysyms, so layout matters here. |
+| **GNOME launchers** | Merge `run` bindings into GNOME's `custom-keybindings` list without dropping the user's own entries | The `gnome` target covers window, workspace and lock settings; launchers are the missing part. |
 | **bash / readline** | `~/.inputrc` include (`$include`) with `"\C-w": backward-kill-word` style lines | Same character-based limits as fish. Shares most `word.*` and `line.*` actions. |
 | **Terminal emulators** | kitty `keylex.conf` via `include`, WezTerm Lua module, Windows Terminal `settings.json` fragment | Terminals sit between you and the shell. They need `tab.*` and `pane.*` and a check against shell bindings on the same chord. |
 | **Google Chrome** | Chrome has no file for built-in shortcuts and lets extensions bind only their own commands (`chrome://extensions/shortcuts`). A small Manifest V3 extension that reads a generated JSON file, like the earlier KeyLex Chrome extension, is the realistic route. | The one planned target that needs an extension. |

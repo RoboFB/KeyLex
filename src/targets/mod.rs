@@ -3,13 +3,16 @@
 //! Adding a target means writing one file with a [`Target`] impl and listing
 //! it in [`all`]. Nothing else in the crate knows about specific targets.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use crate::compile::Binding;
 use crate::keys::{Chord, Layout};
 
 mod fish;
+mod gnome;
 mod hyprland;
+mod tmux;
 mod vscode;
 mod windows;
 
@@ -52,6 +55,20 @@ pub trait Target: Sync {
     fn setup_hint(&self) -> Option<&'static str> {
         None
     }
+    /// Whether this target is in use on this machine. `apply` skips it
+    /// otherwise, e.g. GNOME settings on a Hyprland machine.
+    fn present(&self) -> bool {
+        true
+    }
+    /// A command `apply` runs after the file changed, e.g. to load it.
+    fn activate(&self, _path: &Path) -> Option<Command> {
+        None
+    }
+    /// Targets whose keys pass through this one first (tmux sees every key
+    /// before the shell inside it does).
+    fn wraps(&self) -> &'static [&'static str] {
+        &[]
+    }
 
     fn action_command(&self, id: &str) -> Option<&'static str> {
         self.actions()
@@ -66,8 +83,10 @@ pub fn all() -> &'static [&'static dyn Target] {
     &[
         &vscode::VsCode,
         &hyprland::Hyprland,
+        &gnome::Gnome,
         &windows::Windows,
         &fish::Fish,
+        &tmux::Tmux,
     ]
 }
 
@@ -90,4 +109,31 @@ fn appdata() -> Option<PathBuf> {
 /// The comment Keylex puts after each generated line: `ctrl+w -> tab.close`.
 fn describe(b: &Binding) -> String {
     format!("{} -> {}", b.chord, b.label)
+}
+
+/// For targets behind a terminal (shells, tmux), which only receive
+/// characters: the character a key types on `layout`, `None` for named keys
+/// (arrows, F-keys, ...), or why a terminal can't deliver the chord.
+fn terminal_char(chord: &Chord, layout: Layout) -> Result<Option<char>, String> {
+    let key = chord.key();
+    if chord.mods.super_ {
+        return Err("most terminals never pass the super key on".into());
+    }
+    if !key.is_char() {
+        return Ok(None);
+    }
+    let c = key
+        .char_on(layout)
+        .ok_or_else(|| format!("`{}` types no character on this layout", key.name))?;
+    if !c.is_ascii() {
+        return Err(format!(
+            "`{c}` is not ASCII; terminals can't send it with modifiers reliably"
+        ));
+    }
+    if chord.mods.shift {
+        return Err(
+            "terminals can't reliably tell shift+character apart from the plain character".into(),
+        );
+    }
+    Ok(Some(c))
 }

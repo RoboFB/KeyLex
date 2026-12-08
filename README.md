@@ -41,9 +41,11 @@ only = ["hyprland"]
 | `vscode` | Linux, Windows | `Code/User/keybindings.json` | key position |
 | `hyprland` | Linux | `~/.config/hypr/keylex.lua` (Hyprland 0.55+ Lua config) | key position |
 | `windows` | Windows 11 | `%APPDATA%\keylex\keylex.ahk` (AutoHotkey v2) | key position |
+| `gnome` | Linux (GNOME) | `~/.config/keylex/gnome.sh`, run by `apply` (`gsettings`, no root) | character, via `layout` |
 | `fish` | Linux | `~/.config/fish/conf.d/keylex.fish` (fish 4.0+) | character, via `layout` |
+| `tmux` | Linux | `~/.config/tmux/keylex.conf` | character, via `layout` |
 
-GNOME, Chrome, bash, terminal emulators and more are planned; see
+Chrome, bash, terminal emulators and more are planned; see
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Quick start
@@ -64,8 +66,13 @@ On Windows the config lives at `%APPDATA%\keylex\keylex.toml`.
 backup. Two targets need a one-time manual step, which `apply` prints:
 
 - **Hyprland:** add `require("keylex")` to `~/.config/hypr/hyprland.lua`.
+- **tmux:** add `source-file ~/.config/tmux/keylex.conf` to your `tmux.conf`.
 - **Windows:** install AutoHotkey v2, run `keylex.ahk`, and put a shortcut
   to it in `shell:startup`.
+
+`apply` only touches targets that are in use on the machine: GNOME when
+you run a GNOME session, Hyprland when it runs or `~/.config/hypr` exists.
+Nothing needs root, so it also works on a school or work PC.
 
 ## German and English keyboards
 

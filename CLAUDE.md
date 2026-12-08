@@ -6,8 +6,9 @@ Guidance for working on this repository.
 
 A **config compiler for keybindings**. One `keylex.toml` maps chords to
 shared actions (`tab.close`, `window.focus_left`); Keylex translates them
-into each program's own config file (VS Code, Hyprland, AutoHotkey for
-Windows 11, fish), checks for conflicts and installs the files. No daemon,
+into each program's own config file (VS Code, Hyprland, GNOME via a
+`gsettings` script, AutoHotkey for Windows 11, fish, tmux), checks for
+conflicts and installs the files. No daemon,
 no key interception. See [README.md](README.md).
 
 This repo was rewritten from scratch in November 2026. The earlier
@@ -72,3 +73,6 @@ docs/research/      verified shortcut research (Dec 2026); read its
 - fish 4.0 introduced `bind ctrl-w ...` key notation, with `super-` as a modifier.
 - VS Code matches `[KeyW]`-style scan codes by physical position.
 - AutoHotkey v2: `SCnnn` scancode hotkeys; `$` forces the keyboard hook.
+- GNOME shortcut settings are `as` lists (`['<Super>l']`); `gsettings set`
+  replaces the whole list, `reset` restores the default (schemas checked
+  Dec 2026: wm.keybindings, mutter toggle-tiled-*, media-keys screensaver).

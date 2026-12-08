@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use super::{describe, xdg_config, Scope, Target, MARKER};
+use super::{describe, terminal_char, xdg_config, Scope, Target, MARKER};
 use crate::compile::Binding;
 use crate::keys::{Chord, Layout};
 
@@ -82,28 +82,9 @@ impl Target for Fish {
 /// fish 4 key notation, e.g. `ctrl-w`, `alt-left`.
 fn key_name(chord: &Chord, layout: Layout) -> Result<String, String> {
     let m = chord.mods;
-    let key = chord.key();
-    if m.super_ {
-        return Err("most terminals never pass the super key on to the shell".into());
-    }
-    let base = if key.is_char() {
-        let c = key
-            .char_on(layout)
-            .ok_or_else(|| format!("`{}` types no character on this layout", key.name))?;
-        if !c.is_ascii() {
-            return Err(format!(
-                "`{c}` is not ASCII; terminals can't send it with modifiers reliably"
-            ));
-        }
-        if m.shift {
-            return Err(
-                "terminals can't reliably tell shift+character apart from the plain character"
-                    .into(),
-            );
-        }
-        c.to_string()
-    } else {
-        key.name.to_string()
+    let base = match terminal_char(chord, layout)? {
+        Some(c) => c.to_string(),
+        None => chord.key().name.to_string(),
     };
     let mut name = String::new();
     for (on, prefix) in [(m.ctrl, "ctrl-"), (m.alt, "alt-"), (m.shift, "shift-")] {
