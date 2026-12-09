@@ -20,6 +20,11 @@ layout = "us"   # or "de"
 #   only   = ["vscode"]      restrict to some targets
 #   native = { ... }         next to `action`, overrides it for one target
 #
+# The modifier says where a chord acts, Shift means "more of the same":
+#   Super = desktop/windows   Ctrl = the program/document
+#   Alt   = inside a program (panes, back/forward)   Super+Alt = session
+# Full rules: docs/keybinding-grammar.md
+#
 # How these defaults were chosen (details: docs/research/shortcuts.md):
 # - Each chord is already the default in several big tools, so existing
 #   muscle memory keeps working.
@@ -185,11 +190,11 @@ action = "window.close"
 
 [[bind]]
 keys = "super+f"
-action = "window.fullscreen"
+action = "window.maximize"
 
 [[bind]]
 keys = "super+shift+f"
-action = "window.maximize"
+action = "window.fullscreen"
 
 [[bind]]
 keys = "super+shift+space"

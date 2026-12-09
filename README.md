@@ -115,6 +115,7 @@ files. Two setups work:
 
 - [docs/research/shortcuts.md](docs/research/shortcuts.md): verified research on the most used and most productive shortcuts across OSes and apps, plus HCI studies on shortcut adoption (raw notes in `docs/research/notes/`)
 - [docs/research/website-shortcuts.md](docs/research/website-shortcuts.md): verified research on shortcuts web apps define (Google, Microsoft 365, GitHub/GitLab, SaaS tools, social sites) and their conflicts with browsers, extensions, screen readers and German layouts (raw notes in `docs/research/notes/websites/`)
+- [docs/keybinding-grammar.md](docs/keybinding-grammar.md): the rules the defaults follow (which modifier means what, Shift = more of the same)
 - [docs/config.md](docs/config.md): full config reference
 - [docs/targets.md](docs/targets.md): every target's actions, quirks and limits
 - [docs/adding-a-target.md](docs/adding-a-target.md): write a new generator

@@ -60,6 +60,9 @@ docs/research/      verified shortcut research (Dec 2026); read its
 - **Errors vs warnings:** errors stop `build`/`apply` (the config is
   wrong); warnings are for bindings skipped or shadowed (the config is
   valid, but something won't fire).
+- **New default bindings follow docs/keybinding-grammar.md** (Super =
+  desktop, Ctrl = program, Alt = inside a program, Shift = more of the
+  same, no Ctrl+Alt).
 - `examples/keylex.toml` is user-facing; `tests/example.rs` keeps it free
   of errors and warnings.
 - `cfg!(windows)` paths aren't exercised in this Linux dev environment;
