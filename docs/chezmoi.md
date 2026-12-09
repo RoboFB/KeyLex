@@ -8,27 +8,36 @@ so on).
 
 ## Setup
 
-1. Add the config to chezmoi:
+1. Keep the config in your chezmoi source dir, and let chezmoi link it
+   into place, so edits (by hand or with `keylex web`) land in the repo
+   right away, with no `chezmoi re-add`:
 
    ```bash
-   chezmoi add ~/.config/keylex/keylex.toml
+   cd "$(chezmoi source-path)"
+   mv ~/.config/keylex/keylex.toml keylex.toml     # or: keylex init -c keylex.toml
+   echo keylex.toml >> .chezmoiignore              # not deployed as ~/keylex.toml
+   mkdir -p private_dot_config/keylex
+   echo '{{ .chezmoi.sourceDir }}/keylex.toml' > private_dot_config/keylex/symlink_keylex.toml.tmpl
+   chezmoi apply
    ```
 
-   On Windows the path is `%APPDATA%\keylex\keylex.toml`. Use a chezmoi
-   template or `.chezmoiignore` if you keep one shared file for both.
+   On Linux (GNOME, Hyprland), paths in `run` may start with `~`, so the
+   same file works for every user name. On Windows the config path is `%APPDATA%\keylex\keylex.toml`;
+   give it its own symlink entry there.
 
-2. Make chezmoi rerun Keylex whenever the config changes. Create
+2. Optionally make chezmoi rerun Keylex whenever the config changes. Create
    `run_onchange_after_keylex-apply.sh.tmpl` in your chezmoi source dir:
 
    ```bash
    #!/bin/sh
-   # keylex.toml hash: {{ include "dot_config/keylex/keylex.toml" | sha256sum }}
-   keylex apply
+   # keylex.toml hash: {{ include "keylex.toml" | sha256sum }}
+   command -v keylex >/dev/null && keylex apply
    ```
 
    chezmoi runs `run_onchange_` scripts again whenever their rendered
-   content changes, and the hash comment changes with the config. `after_`
-   makes it run once the config file is already in place.
+   content changes, and the hash comment changes with the config. The
+   `command -v` check keeps `chezmoi apply` working on machines without
+   Keylex.
 
 3. Make sure chezmoi doesn't manage the generated files themselves
    (`keybindings.json`, `hypr/keylex.lua`, `fish/conf.d/keylex.fish`).

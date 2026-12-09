@@ -11,3 +11,8 @@
 - GNOME shortcut settings are `as` lists (`['<Super>l']`); `gsettings set`
   replaces the whole list, `reset` restores the default (schemas checked
   Dec 2026: wm.keybindings, mutter toggle-tiled-*, media-keys screensaver).
+  Custom shortcuts: relocatable `media-keys.custom-keybinding:<path>/`
+  (`name`, `command`, `binding`), active only if listed in media-keys
+  `custom-keybindings`; gsettings accepts nested paths (`.../keylex/0/`),
+  GNOME 42 firing them live is not yet confirmed.
+- fish 3.x rejects top-level `return` in a sourced file; wrap in `if`.

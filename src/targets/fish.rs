@@ -1,4 +1,6 @@
 //! fish shell (4.0+ key notation): writes `conf.d/keylex.fish`.
+//! Older fish would read `ctrl-w` as the literal text "ctrl-w", so the file
+//! does nothing there.
 //!
 //! A terminal only passes characters on to the shell, not key positions, so
 //! character keys are translated with the configured layout.
@@ -47,18 +49,22 @@ impl Target for Fish {
     }
 
     fn render(&self, binds: &[Binding], layout: Layout, _os: &str) -> String {
-        let mut text =
-            format!("# {MARKER} from keylex.toml. Edit that file and run `keylex apply`.\n");
+        let mut text = format!(
+            "# {MARKER} from keylex.toml. Edit that file and run `keylex apply`.\n\
+             # Needs fish 4.0+ key names; older fish skips this file.\n\
+             if test (string split . -- $version)[1] -ge 4\n"
+        );
         for b in binds {
             let key = key_name(&b.chord, layout)
                 .expect("compile already rejected chords fish can't bind");
             text.push_str(&format!(
-                "bind {} {} # {}\n",
+                "    bind {} {} # {}\n",
                 fish_quote(&key),
                 b.command,
                 describe(b)
             ));
         }
+        text.push_str("end\n");
         text
     }
 

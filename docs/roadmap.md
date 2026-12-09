@@ -8,7 +8,6 @@ the config file a program already reads; only add a runtime component
 
 | Target | How | Notes |
 |---|---|---|
-| **GNOME launchers** | Merge `run` bindings into GNOME's `custom-keybindings` list without dropping the user's own entries | The `gnome` target covers window, workspace and lock settings; launchers are the missing part. |
 | **bash / readline** | `~/.inputrc` include (`$include`) with `"\C-w": backward-kill-word` style lines | Same character-based limits as fish. Shares most `word.*` and `line.*` actions. |
 | **Terminal emulators** | kitty `keylex.conf` via `include`, WezTerm Lua module, Windows Terminal `settings.json` fragment | Terminals sit between you and the shell. They need `tab.*` and `pane.*` and a check against shell bindings on the same chord. |
 | **Google Chrome** | Chrome has no file for built-in shortcuts and lets extensions bind only their own commands (`chrome://extensions/shortcuts`). A small Manifest V3 extension that reads a generated JSON file, like the earlier KeyLex Chrome extension, is the realistic route. | The one planned target that needs an extension. |
@@ -42,12 +41,13 @@ the config file a program already reads; only add a runtime component
 ## Interfaces
 
 1. **CLI** (done): `init`, `check`, `build`, `apply`, `actions`, `keys`.
-2. **TUI** (ratatui): browse every binding as a table (chord × target),
-   see conflicts highlighted, edit and apply. A cheat-sheet view doubles
-   as a "what's on this key?" lookup.
-3. **GUI**: a keyboard picture showing what each key does in each app.
-   Could be a local web page or an egui app. Decide after the TUI shows
-   which views are actually useful.
+2. **Local web page** (done, `keylex web`, like fish's `fish_config`):
+   edit with live checking, binding table, keyboard picture per modifier
+   set, generated files and diffs, add-by-pressing-the-chord, apply.
+   Next: show the user's existing app/desktop shortcuts next to Keylex's,
+   so clashes with bindings Keylex doesn't manage become visible too.
+3. **TUI** (ratatui): the same table for people who live in a terminal;
+   only if the web page leaves a gap.
 
 ## Runtime layer (only where files can't do it)
 

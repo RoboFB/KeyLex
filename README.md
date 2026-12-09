@@ -57,7 +57,14 @@ $EDITOR ~/.config/keylex/keylex.toml
 keylex check                    # errors, conflicts, skipped bindings
 keylex apply --dry-run          # show the diff
 keylex apply                    # write the files
+keylex web                      # or all of the above in a local web page
 ```
+
+`keylex web` opens a page in your browser, like fish's `fish_config`: edit
+the config with live checking, see every binding as a table and on a
+keyboard picture, preview each generated file and its diff, add a binding
+by pressing the chord, save and apply. It only listens on 127.0.0.1 and
+behind a random token; stop it with Ctrl+C.
 
 On Windows the config lives at `%APPDATA%\keylex\keylex.toml`.
 
@@ -66,7 +73,7 @@ On Windows the config lives at `%APPDATA%\keylex\keylex.toml`.
 backup. Two targets need a one-time manual step, which `apply` prints:
 
 - **Hyprland:** add `require("keylex")` to `~/.config/hypr/hyprland.lua`.
-- **tmux:** add `source-file ~/.config/tmux/keylex.conf` to your `tmux.conf`.
+- **tmux:** add `source-file -q ~/.config/tmux/keylex.conf` to your `tmux.conf`.
 - **Windows:** install AutoHotkey v2, run `keylex.ahk`, and put a shortcut
   to it in `shell:startup`.
 

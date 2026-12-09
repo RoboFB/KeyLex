@@ -25,7 +25,7 @@ pub struct Bind {
     pub keys: String,
     /// A shared action id (`tab.close`), translated by every target that knows it.
     pub action: Option<String>,
-    /// A program to launch, for desktop targets (Hyprland, Windows).
+    /// A program to launch, for desktop targets (Hyprland, GNOME, Windows).
     pub run: Option<String>,
     /// Per-target native commands. They replace `action`/`run` for that
     /// target, or stand alone for a target-specific binding.

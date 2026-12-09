@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>keylex</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #deded8;
+  --accent: #2f6fdf; --app: #1f8a5b; --bad: #c8372d; --warn: #b7791f;
+  --key: #fbfbf9; --keyline: #cfcfc8; --add: #e3f5e9; --del: #fbe4e2;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecece6; --muted: #9a9a92; --line: #34342f;
+    --accent: #6f9cf0; --app: #4cc38a; --bad: #f0675c; --warn: #e3a84a;
+    --key: #262624; --keyline: #3b3b36; --add: #173524; --del: #3d1d1a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+header .path { color: var(--muted); font-family: ui-monospace, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.pill { padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill.ok { background: color-mix(in srgb, var(--app) 18%, transparent); color: var(--app); }
+.pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.pill.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+main { flex: 1; display: grid; grid-template-columns: minmax(320px, 38%) minmax(0, 1fr); min-height: 0; }
+#editor-wrap { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+#editor { flex: 1; width: 100%; resize: none; border: 0; outline: 0; padding: 12px 14px; background: var(--panel); color: var(--ink);
+  font: 13px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; tab-size: 2; white-space: pre; }
+#problems { max-height: 30%; overflow: auto; border-top: 1px solid var(--line); font-size: 13px; }
+#problems div { padding: 4px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+#problems .e { color: var(--bad); } #problems .w { color: var(--warn); }
+#side { display: flex; flex-direction: column; min-height: 0; }
+nav { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); }
+nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 12px; color: var(--muted); }
+nav button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tab { display: none; flex: 1; overflow: auto; padding: 14px 16px; }
+.tab.on { display: block; }
+input, select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+tr.bind { cursor: pointer; } tr.bind:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+tr.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--keyline); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--key); white-space: nowrap; }
+.chip { display: inline-block; font-size: 11px; padding: 0 6px; margin: 1px 2px 1px 0; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.chip.on { color: var(--c); border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); font-weight: 600; }
+.chip.away { opacity: .5; border-style: dashed; }
+.note { font-size: 12px; margin-top: 3px; } .note.e { color: var(--bad); } .note.w { color: var(--warn); }
+.muted { color: var(--muted); }
+.kb { display: flex; flex-direction: column; gap: 4px; user-select: none; }
+.kb .row { display: flex; gap: 4px; }
+.k { position: relative; width: 56px; height: 60px; border: 1px solid var(--keyline); border-bottom-width: 3px; border-radius: 6px; background: var(--key);
+  padding: 3px 5px; font-size: 12px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; overflow: hidden; }
+.k .cap { font-weight: 600; }
+.k .acts { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; overflow: hidden; }
+.k .lbl { font-size: 9.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 2px; vertical-align: 1px; }
+.k .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; }
+.k .stripe i { flex: 1; }
+.k.bound { border-color: color-mix(in srgb, var(--c) 70%, var(--keyline)); background: color-mix(in srgb, var(--c) 13%, var(--key)); }
+.k.mod { color: var(--muted); }
+.k.mod.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.k.gap { visibility: hidden; }
+.bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.bar > b { font-size: 12px; color: var(--muted); width: 52px; font-weight: 600; }
+.layer { padding: 3px 10px; font-size: 13px; }
+.layer.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.layer small { opacity: .7; margin-left: 3px; }
+.app { padding: 3px 10px; font-size: 13px; border-color: var(--c); }
+.app.off { opacity: .4; border-style: dashed; text-decoration: line-through; }
+.app small { color: var(--muted); margin-left: 3px; }
+.files { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.files button.on { border-color: var(--accent); color: var(--accent); }
+pre { margin: 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: auto;
+  font: 12px/1.5 ui-monospace, monospace; }
+pre .add { background: var(--add); display: block; } pre .del { background: var(--del); display: block; }
+form.add { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; align-items: center; max-width: 640px; }
+form.add label { color: var(--muted); font-size: 13px; }
+.rec.on { background: var(--bad); color: #fff; border-color: var(--bad); }
+.row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); width: min(900px, 92vw); max-height: 85vh; padding: 0; }
+dialog::backdrop { background: rgb(0 0 0 / .35); }
+dialog .body { padding: 14px 16px; overflow: auto; max-height: 65vh; }
+dialog .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+dialog h2 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>keylex</h1>
+  <span class="path" id="path"></span>
+  <span class="pill" id="status"></span>
+  <button id="revert" title="Reload the file from disk">Revert</button>
+  <button id="save" class="primary" title="Ctrl+S">Save</button>
+  <button id="apply" title="Show what would change, then write the files">Apply…</button>
+</header>
+<main>
+  <section id="editor-wrap">
+    <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div id="problems"></div>
+  </section>
+  <section id="side">
+    <nav>
+      <button data-tab="binds" class="on">Bindings</button>
+      <button data-tab="keyboard">Keyboard</button>
+      <button data-tab="files">Generated files</button>
+      <button data-tab="add">Add binding</button>
+    </nav>
+    <div class="tab on" id="tab-binds">
+      <div class="row-flex" style="margin-bottom:10px">
+        <input id="filter" placeholder="Filter: key, action, program, target…" style="flex:1">
+      </div>
+      <table><thead><tr><th>Keys</th><th>Does</th><th>Lands in</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <div class="tab" id="tab-keyboard">
+      <div class="bar" id="layers"></div>
+      <div class="bar" id="apps"></div>
+      <div class="kb" id="kb"></div>
+      <p class="muted" style="font-size:12px">Keys are positions, labeled as on your <b id="lay"></b> layout. Click a bound key to jump to it, a free key to add a binding, a modifier key to build any other layer. Label color = the app; the stripe at the bottom shows every app the key lands in.</p>
+    </div>
+    <div class="tab" id="tab-files">
+      <div class="files" id="file-list"></div>
+      <div id="file-view"></div>
+    </div>
+    <div class="tab" id="tab-add">
+      <form class="add" id="add-form" onsubmit="return false">
+        <label>Keys</label>
+        <div class="row-flex">
+          <input id="add-keys" placeholder="super+shift+t" style="width:200px">
+          <button type="button" class="rec" id="rec">● Record</button>
+          <span class="muted" style="font-size:12px">The browser and desktop keep some chords (Ctrl+W, Super+…): type those instead.</span>
+        </div>
+        <span></span><div id="add-clash" class="note"></div>
+        <label>Does</label>
+        <div class="row-flex">
+          <select id="add-kind"><option value="action">Shared action</option><option value="run">Run a program</option><option value="native">App's own command</option></select>
+          <select id="add-action"></select>
+          <input id="add-run" placeholder="~/bin/script or gnome-terminal" style="flex:1;display:none">
+          <select id="add-native-target" style="display:none"></select>
+          <input id="add-native" placeholder="workbench.action.zenMode" style="flex:1;display:none">
+        </div>
+        <span></span><div id="add-where" class="muted" style="font-size:12px"></div>
+        <label>Only in</label>
+        <div id="add-only" class="row-flex"></div>
+        <span></span>
+        <div class="row-flex"><button type="button" class="primary" id="add-go">Add to config</button><span class="muted" style="font-size:12px">Appends a <code>[[bind]]</code> block; save to keep it.</span></div>
+      </form>
+    </div>
+  </section>
+</main>
+<dialog id="dlg"><h2 id="dlg-title"></h2><div class="body" id="dlg-body"></div><div class="foot" id="dlg-foot"></div></dialog>
+<script>
+"use strict";
+const base = location.pathname.endsWith("/") ? location.pathname : location.pathname + "/";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ed = $("editor");
+let S = null, saved = "", selected = -1, timer = 0, mods = { super: false, ctrl: false, alt: false, shift: false }, fileTab = null, fileMode = "diff";
+
+async function api(path, body) {
+  const r = await fetch(base + "api/" + path, body === undefined ? {} : { method: "POST", body });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function load() {
+  const s = await api("state");
+  $("path").textContent = s.exists ? s.path : s.path + " (new file)";
+  ed.value = saved = s.text;
+  show(s);
+}
+
+function check() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => show(await api("check", ed.value)), 200);
+  dirty();
+}
+
+function dirty() {
+  const d = ed.value !== saved;
+  $("save").disabled = !d;
+  $("revert").disabled = !d;
+  document.title = (d ? "• " : "") + "keylex";
+}
+
+function show(s) {
+  S = s;
+  const e = s.errors.length, w = s.warnings.length;
+  const st = $("status");
+  st.className = "pill " + (e ? "bad" : w ? "warn" : "ok");
+  st.textContent = e ? `${e} error${e > 1 ? "s" : ""}` : w ? `${w} warning${w > 1 ? "s" : ""}` : `✓ ${s.binds.length} bindings`;
+  $("apply").disabled = e > 0;
+  $("problems").innerHTML = s.errors.map((m) => `<div class="e">✕ ${esc(m)}</div>`).join("") +
+    s.warnings.map((m) => `<div class="w">! ${esc(m)}</div>`).join("");
+  [...$("problems").children].forEach((d) => {
+    const m = d.textContent.match(/bind #(\d+)/);
+    if (m) d.onclick = () => select(+m[1] - 1);
+  });
+  renderRows(); renderKeyboard(); renderFiles(); renderAddOptions(); dirty();
+}
+
+// ----- helpers -------------------------------------------------------------
+const COLORS = { vscode: "#2f80ed", gnome: "#8b5cf6", hyprland: "#0f9f9f", windows: "#c9971c", fish: "#ef6c1a", tmux: "#20a35a" };
+const color = (t) => COLORS[t] || "#888";
+const hidden = new Set();
+const here = (name) => S.files.find((f) => f.name === name)?.here;
+function whatText(b) {
+  if (b.what.action) return b.what.action;
+  if (b.what.run) return "▶ " + b.what.run;
+  return Object.entries(b.native).map(([t, c]) => `${t}: ${c}`).join(", ");
+}
+function shortWhat(b) {
+  if (b.what.action) return b.what.action.split(".").pop().replace(/_/g, " ");
+  if (b.what.run) return "▶\u00a0" + b.what.run.split(" ")[0].split("/").pop().replace(/\.(fish|sh|py)$/, "");
+  return Object.values(b.native)[0] ?? "";
+}
+function notesFor(i) {
+  const tag = new RegExp(`bind #${i + 1} \\(`);
+  return S.errors.filter((m) => tag.test(m)).map((m) => ["e", m])
+    .concat(S.warnings.filter((m) => tag.test(m)).map((m) => ["w", m]));
+}
+const chordKeys = (c) => c.split("+").map((p) => `<kbd>${esc(p)}</kbd>`).join("+");
+function parseChord(c) {
+  const parts = (c || "").toLowerCase().split("+").map((p) => p.trim());
+  const m = { super: false, ctrl: false, alt: false, shift: false };
+  for (const p of parts.slice(0, -1)) {
+    if (p === "control") m.ctrl = true; else if (["win", "meta", "cmd"].includes(p)) m.super = true; else m[p] = true;
+  }
+  return { m, key: parts[parts.length - 1] };
+}
+const canon = (c) => { const { m, key } = parseChord(c); return ["super", "ctrl", "alt", "shift"].filter((x) => m[x]).concat(key).join("+"); };
+
+// ----- bindings table ------------------------------------------------------
+function renderRows() {
+  const q = $("filter").value.toLowerCase();
+  $("rows").innerHTML = S.binds.filter((b) => !q || JSON.stringify(b).toLowerCase().includes(q)).map((b) => {
+    const chips = S.targets.map((t) => {
+      const on = b.targets.includes(t.name);
+      if (!on && !(b.only || []).includes(t.name)) return "";
+      return `<span class="chip ${on ? "on" : ""} ${here(t.name) ? "" : "away"}" style="--c:${color(t.name)}" title="${here(t.name) ? "" : "not on this machine"}">${t.name}</span>`;
+    }).join("");
+    const notes = notesFor(b.index).map(([k, m]) => `<div class="note ${k}">${esc(m.replace(/^bind #\d+ \([^)]*\): /, ""))}</div>`).join("");
+    return `<tr class="bind ${b.index === selected ? "sel" : ""}" data-i="${b.index}"><td>${chordKeys(b.chord || b.keys)}</td>
+      <td>${esc(whatText(b))}${notes}</td><td>${chips || '<span class="muted">nowhere</span>'}</td></tr>`;
+  }).join("") || `<tr><td colspan="3" class="muted">No bindings${q ? " match" : ""}.</td></tr>`;
+  [...$("rows").children].forEach((tr) => tr.dataset.i && (tr.onclick = () => select(+tr.dataset.i)));
+}
+$("filter").oninput = renderRows;
+
+// Select the n-th [[bind]] block in the editor.
+function select(i) {
+  selected = i;
+  const re = /^[ \t]*\[\[bind\]\]/gm;
+  const starts = [];
+  let m;
+  while ((m = re.exec(ed.value))) starts.push(m.index);
+  if (starts[i] === undefined) return;
+  let end = starts[i + 1] ?? ed.value.length;
+  const block = ed.value.slice(starts[i], end);
+  end = starts[i] + block.replace(/(\n[ \t]*(#[^\n]*)?)*\s*$/, "").length;
+  ed.focus();
+  ed.setSelectionRange(starts[i], end);
+  const line = ed.value.slice(0, starts[i]).split("\n").length - 1;
+  ed.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(ed).lineHeight) - 60);
+  renderRows();
+}
+
+// ----- keyboard ------------------------------------------------------------
+const ROWS = [
+  ["escape", "_", "f1", "f2", "f3", "f4", "_", "f5", "f6", "f7", "f8", "_", "f9", "f10", "f11", "f12"],
+  ["backquote", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "minus", "equal", "backspace:1.6"],
+  ["tab:1.4", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "bracketleft", "bracketright", "backslash:1.2"],
+  ["_caps:1.7", "a", "s", "d", "f", "g", "h", "j", "k", "l", "semicolon", "quote", "enter:1.9"],
+  ["@shift:1.2", "iso", "z", "x", "c", "v", "b", "n", "m", "comma", "period", "slash", "@shift:2.4"],
+  ["@ctrl:1.4", "@super:1.2", "@alt:1.2", "space:6.2", "@alt:1.2", "@super:1.2", "@ctrl:1.4"],
+];
+const NAV = [["insert", "home", "pageup"], ["delete", "end", "pagedown"], ["_", "_", "_"], ["_", "up", "_"], ["left", "down", "right"]];
+const CAPS = { escape: "Esc", backspace: "⌫", tab: "Tab", enter: "Enter", space: "", insert: "Ins", delete: "Del", home: "Home", end: "End",
+  pageup: "PgUp", pagedown: "PgDn", left: "←", right: "→", up: "↑", down: "↓", iso: "<>" };
+
+function cap(name) {
+  if (CAPS[name] !== undefined) return CAPS[name];
+  if (/^f\d+$/.test(name)) return name.toUpperCase();
+  const k = S.keys.find((k) => k.name === name);
+  const c = k && (S.layout === "de" ? k.de : k.us);
+  return (c || name).toUpperCase();
+}
+
+const MODS = ["super", "ctrl", "alt", "shift"];
+const layerName = (m) => MODS.filter((x) => m[x]).map((x) => x[0].toUpperCase() + x.slice(1)).join("+") || "Base";
+const sameMods = (a, b) => MODS.every((x) => !!a[x] === !!b[x]);
+
+function renderKeyboard() {
+  $("lay").textContent = S.layout === "de" ? "German" : "US";
+  // Every binding that lands somewhere, with only the apps not hidden.
+  const all = S.binds.filter((b) => b.chord && b.targets.length).map((b) => ({ ...b, ...parseChord(b.chord) }));
+  const visible = (b) => b.targets.filter((t) => !hidden.has(t));
+
+  // Layers: one per modifier set in use, plus the current one.
+  const layers = {};
+  for (const b of all) if (visible(b).length) (layers[layerName(b.m)] ||= { m: b.m, n: 0 }).n++;
+  layers[layerName(mods)] ||= { m: { ...mods }, n: 0 };
+  const order = (l) => [l.m.super, l.m.ctrl, l.m.alt, l.m.shift].reduce((acc, on, i) => acc + (on ? 1 << (3 - i) : 0), 0);
+  $("layers").innerHTML = "<b>Layer</b>" + Object.entries(layers).sort((a, b) => order(a[1]) - order(b[1])).map(([name, l]) =>
+    `<button class="layer ${sameMods(l.m, mods) ? "on" : ""}" data-l="${name}">${name}<small>${l.n}</small></button>`).join("");
+  $("layers").querySelectorAll("button").forEach((btn) => (btn.onclick = () => { Object.assign(mods, layers[btn.dataset.l].m); renderKeyboard(); }));
+
+  // Apps: colored toggles, with how many bindings each has on this layer.
+  const here_ = all.filter((b) => sameMods(b.m, mods));
+  $("apps").innerHTML = "<b>Apps</b>" + S.targets.map((t) => {
+    const n = here_.filter((b) => b.targets.includes(t.name)).length;
+    return `<button class="app ${hidden.has(t.name) ? "off" : ""}" style="--c:${color(t.name)}" data-t="${t.name}" title="click to ${hidden.has(t.name) ? "show" : "hide"}">
+      <i class="dot" style="background:${color(t.name)}"></i>${t.name}<small>${n}</small></button>`;
+  }).join("");
+  $("apps").querySelectorAll("button").forEach((btn) => (btn.onclick = () => {
+    const t = btn.dataset.t; hidden.has(t) ? hidden.delete(t) : hidden.add(t); renderKeyboard();
+  }));
+
+  const bound = {};
+  for (const b of here_) if (visible(b).length) (bound[b.key] ||= []).push(b);
+  const keyHtml = (spec) => {
+    const [name, w] = spec.split(":");
+    const style = `width:${(w ? +w : 1) * 56 + ((w ? +w : 1) - 1) * 4}px`;
+    if (name.startsWith("_")) return `<div class="k gap" style="${style}"></div>`;
+    if (name.startsWith("@")) { const m = name.slice(1); return `<div class="k mod ${mods[m] ? "on" : ""}" data-mod="${m}" style="${style}"><span class="cap">${m}</span></div>`; }
+    const bs = bound[name] || [];
+    const apps = [...new Set(bs.flatMap(visible))];
+    const tint = apps.length === 1 ? color(apps[0]) : "var(--accent)";
+    const title = bs.map((b) => `${b.chord} → ${whatText(b)}  [${visible(b).join(", ")}]`).join("\n");
+    return `<div class="k ${bs.length ? "bound" : ""}" data-key="${name}" title="${esc(title)}" style="${style};--c:${tint}">
+      <span class="cap">${esc(cap(name))}</span>
+      <span class="acts">${bs.map((b) => `<span class="lbl" style="color:${visible(b).length === 1 ? color(visible(b)[0]) : "var(--ink)"}">${esc(shortWhat(b))}</span>`).join("")}</span>
+      ${apps.length ? `<span class="stripe">${apps.map((t) => `<i style="background:${color(t)}"></i>`).join("")}</span>` : ""}</div>`;
+  };
+  $("kb").innerHTML = `<div style="display:flex;gap:18px;align-items:flex-start"><div class="kb">${ROWS.map((r) => `<div class="row">${r.map(keyHtml).join("")}</div>`).join("")}</div>
+    <div class="kb">${NAV.map((r) => `<div class="row">${r.map(keyHtml).join("")}</div>`).join("")}</div></div>`;
+  $("kb").querySelectorAll("[data-mod]").forEach((k) => (k.onclick = () => { mods[k.dataset.mod] = !mods[k.dataset.mod]; renderKeyboard(); }));
+  $("kb").querySelectorAll("[data-key]").forEach((k) => (k.onclick = () => {
+    const bs = bound[k.dataset.key];
+    if (bs) return select(bs[0].index);
+    $("add-keys").value = MODS.filter((m) => mods[m]).concat(k.dataset.key).join("+");
+    tab("add"); addChanged();
+  }));
+}
+
+// ----- generated files -----------------------------------------------------
+function renderFiles() {
+  if (!fileTab || !S.files.find((f) => f.name === fileTab)) fileTab = (S.files.find((f) => f.here && f.count) || S.files[0])?.name;
+  $("file-list").innerHTML = S.files.map((f) => `<button data-f="${f.name}" class="${f.name === fileTab ? "on" : ""}" style="${f.here ? "" : "opacity:.55"}">${f.name} <span class="muted">${f.count}</span></button>`).join("");
+  $("file-list").querySelectorAll("button").forEach((b) => (b.onclick = () => { fileTab = b.dataset.f; renderFiles(); }));
+  const f = S.files.find((f) => f.name === fileTab);
+  if (!f) { $("file-view").innerHTML = ""; return; }
+  const changes = f.diff && f.diff.split("\n").length > 3;
+  const diffHtml = f.diff ? f.diff.split("\n").map((l) => l.startsWith("+") && !l.startsWith("+++") ? `<span class="add">${esc(l)}</span>` :
+    l.startsWith("-") && !l.startsWith("---") ? `<span class="del">${esc(l)}</span>` : esc(l) + "\n").join("") : "";
+  $("file-view").innerHTML = `<p style="margin:0 0 8px">${f.here ? `Installs to <code>${esc(f.path)}</code>` : `<span class="muted">Not applied on this machine: ${esc(f.path)}</span>`}
+    ${f.hint ? `<br><span class="muted">One-time setup: ${esc(f.hint)}</span>` : ""}</p>
+    ${f.here ? `<div class="row-flex" style="margin-bottom:8px"><button data-mode="diff" class="${fileMode === "diff" ? "primary" : ""}">Changes vs installed${changes ? "" : " (none)"}</button>
+    <button data-mode="file" class="${fileMode === "file" ? "primary" : ""}">Whole file</button></div>` : ""}
+    <pre>${f.here && fileMode === "diff" ? (changes ? diffHtml : "Installed file is up to date.") : esc(f.content)}</pre>`;
+  $("file-view").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { fileMode = b.dataset.mode; renderFiles(); }));
+}
+
+// ----- add a binding -------------------------------------------------------
+const CODE = { Minus: "minus", Equal: "equal", BracketLeft: "bracketleft", BracketRight: "bracketright", Semicolon: "semicolon", Quote: "quote",
+  Backquote: "backquote", Backslash: "backslash", Comma: "comma", Period: "period", Slash: "slash", IntlBackslash: "iso", Escape: "escape",
+  Tab: "tab", Enter: "enter", Space: "space", Backspace: "backspace", Insert: "insert", Delete: "delete", Home: "home", End: "end",
+  PageUp: "pageup", PageDown: "pagedown", ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+function codeName(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  if (/^F\d{1,2}$/.test(code)) return code.toLowerCase();
+  return CODE[code];
+}
+let recording = false;
+$("rec").onclick = () => { recording = !recording; $("rec").classList.toggle("on", recording); $("rec").textContent = recording ? "Press a chord…" : "● Record"; if (recording) $("rec").focus(); };
+window.addEventListener("keydown", (e) => {
+  if (recording) {
+    const key = codeName(e.code);
+    if (!key) return; // a modifier on its own
+    e.preventDefault();
+    $("add-keys").value = [e.metaKey && "super", e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift", key].filter(Boolean).join("+");
+    $("rec").click(); addChanged();
+  } else if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); }
+}, true);
+
+function renderAddOptions() {
+  const sel = $("add-action"), cur = sel.value;
+  sel.innerHTML = Object.entries(S.actions).map(([a, ts]) => `<option value="${a}">${a}  (${ts.join(", ")})</option>`).join("");
+  if (cur) sel.value = cur;
+  const nt = $("add-native-target"), curT = nt.value;
+  nt.innerHTML = S.targets.map((t) => `<option>${t.name}</option>`).join("");
+  if (curT) nt.value = curT;
+  const checked = new Set([...$("add-only").querySelectorAll("input:checked")].map((i) => i.value));
+  $("add-only").innerHTML = S.targets.map((t) => `<label style="color:var(--ink)"><input type="checkbox" value="${t.name}" ${checked.has(t.name) ? "checked" : ""}> ${t.name}</label>`).join("") +
+    `<span class="muted" style="font-size:12px">none = every target that understands it</span>`;
+  $("add-only").querySelectorAll("input").forEach((i) => (i.onchange = addChanged));
+  addChanged();
+}
+function addChanged() {
+  const kind = $("add-kind").value;
+  $("add-action").style.display = kind === "action" ? "" : "none";
+  $("add-run").style.display = kind === "run" ? "" : "none";
+  $("add-native-target").style.display = $("add-native").style.display = kind === "native" ? "" : "none";
+  const only = [...$("add-only").querySelectorAll("input:checked")].map((i) => i.value);
+  let where = kind === "action" ? S.actions[$("add-action").value] || [] : kind === "run" ? S.targets.filter((t) => t.run).map((t) => t.name) : [$("add-native-target").value];
+  if (only.length) where = where.filter((t) => only.includes(t));
+  $("add-where").textContent = where.length ? "Lands in: " + where.join(", ") : "No target would use this.";
+  const keys = $("add-keys").value.trim();
+  const same = keys ? S.binds.filter((b) => b.chord && b.chord === canon(keys)) : [];
+  const clash = same.filter((b) => b.targets.some((t) => where.includes(t)));
+  $("add-clash").className = "note " + (clash.length ? "e" : "w");
+  $("add-clash").textContent = clash.length ? `Already bound in ${[...new Set(clash.flatMap((b) => b.targets.filter((t) => where.includes(t))))].join(", ")}: ${clash.map(whatText).join("; ")}`
+    : same.length ? `Also used elsewhere: ${same.map((b) => `${whatText(b)} (${b.targets.join(", ")})`).join("; ")}` : "";
+}
+["add-kind", "add-action", "add-native-target"].forEach((id) => ($(id).onchange = addChanged));
+["add-keys", "add-run", "add-native"].forEach((id) => ($(id).oninput = addChanged));
+
+const q = (s) => JSON.stringify(s);
+$("add-go").onclick = () => {
+  const keys = $("add-keys").value.trim();
+  if (!keys) return $("add-keys").focus();
+  const kind = $("add-kind").value;
+  let block = `\n[[bind]]\nkeys = ${q(keys)}\n`;
+  if (kind === "action") block += `action = ${q($("add-action").value)}\n`;
+  if (kind === "run") { if (!$("add-run").value.trim()) return $("add-run").focus(); block += `run = ${q($("add-run").value.trim())}\n`; }
+  if (kind === "native") { if (!$("add-native").value.trim()) return $("add-native").focus(); block += `native = { ${$("add-native-target").value} = ${q($("add-native").value.trim())} }\n`; }
+  const only = [...$("add-only").querySelectorAll("input:checked")].map((i) => i.value);
+  if (only.length) block += `only = [${only.map(q).join(", ")}]\n`;
+  ed.value = ed.value.replace(/\s*$/, "\n") + block;
+  $("add-keys").value = "";
+  check();
+  tab("binds");
+  setTimeout(() => select(S.binds.length - 1), 300);
+};
+
+// ----- save, revert, apply -------------------------------------------------
+async function save() {
+  if (ed.value === saved) return;
+  try { show(await api("save", ed.value)); saved = ed.value; dirty(); }
+  catch (e) { dialog("Could not save", `<pre>${esc(e.message)}</pre>`, [["Close"]]); }
+}
+$("save").onclick = save;
+$("revert").onclick = () => { if (confirm("Throw away your unsaved edits?")) load(); };
+$("apply").onclick = async () => {
+  if (ed.value !== saved) await save();
+  const r = await api("apply", "dry-run");
+  if (!r.ok) return dialog("Can't apply", `<pre>${esc(r.log)}</pre>`, [["Close"]]);
+  const diff = r.log.trim();
+  dialog("Apply: these files change", diff ? `<pre>${diff.split("\n").map((l) => l.startsWith("+") && !l.startsWith("+++") ? `<span class="add">${esc(l)}</span>` :
+    l.startsWith("-") && !l.startsWith("---") ? `<span class="del">${esc(l)}</span>` : esc(l) + "\n").join("")}</pre>
+    <p class="muted">Files Keylex didn't write are backed up once as <code>*.keylex-backup</code>. GNOME settings change right away.</p>` : "<p>Everything is up to date.</p>",
+    diff ? [["Cancel"], ["Apply now", async () => { const a = await api("apply", "write"); dialog(a.ok ? "Applied" : "Apply failed", `<pre>${esc(a.log)}</pre>`, [["Close"]]); show(await api("check", ed.value)); return true; }, true]] : [["Close"]]);
+};
+
+function dialog(title, html, buttons) {
+  const d = $("dlg");
+  $("dlg-title").textContent = title;
+  $("dlg-body").innerHTML = html;
+  $("dlg-foot").innerHTML = "";
+  for (const [label, fn, primary] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (primary) b.className = "primary";
+    b.onclick = async () => { if (!fn || !(await fn())) d.close(); };
+    $("dlg-foot").append(b);
+  }
+  if (!d.open) d.showModal();
+}
+
+// ----- tabs and startup ----------------------------------------------------
+function tab(name) {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.id === "tab-" + name));
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+ed.addEventListener("input", check);
+ed.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "  "); }
+});
+window.addEventListener("focus", () => { if (ed.value === saved) load(); });
+window.addEventListener("beforeunload", (e) => { if (ed.value !== saved) e.preventDefault(); });
+// Links like #keyboard:super+shift open a tab (and set the modifiers).
+const [startTab, startMods] = location.hash.slice(1).split(":");
+if (startTab && $("tab-" + startTab)) tab(startTab);
+(startMods || "").split("+").forEach((m) => m in mods && (mods[m] = true));
+load().catch((e) => { document.body.innerHTML = `<pre style="padding:20px">keylex web is not reachable: ${esc(e.message)}\nRestart it with \`keylex web\`.</pre>`; });
+</script>
+</body>
+</html>

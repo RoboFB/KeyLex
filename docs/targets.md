@@ -47,18 +47,25 @@ like, and its limits.
   `window.move_*` (GNOME's half-screen tiling and maximize/unmaximize),
   `workspace.next/prev` and `system.lock`. Each is a GNOME setting holding
   a *list* of chords: every chord you bind to the action replaces the
-  whole list, and settings you don't bind are **reset to GNOME's
-  defaults** on every apply. So removing a binding from `keylex.toml`
-  removes it from GNOME too, and to keep a GNOME default (like Alt+F4 or
-  Super+L) you bind it explicitly, as the starter config does.
+  whole list, so to keep a GNOME default (like Alt+F4 or Super+L) you bind
+  it explicitly, as the starter config does. Settings you don't bind are
+  **left as they are**, including your own changes (e.g. an emptied
+  `screensaver` so Super+L can run another locker). The flip side:
+  removing a binding from `keylex.toml` leaves its last value in GNOME;
+  `gsettings reset <schema> <key>` brings back the default.
+- **`run`:** becomes a GNOME custom shortcut under
+  `/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/keylex/N/`.
+  Each apply replaces only those entries in the `custom-keybindings` list;
+  shortcuts you made in GNOME Settings stay. The command runs through
+  `sh -c`, so `~/bin/script --flag` works. If one of your own custom
+  shortcuts uses the same chord, GNOME fires only one of them: delete the
+  old one in Settings after moving it to `keylex.toml`.
 - **No `window.focus_*`:** GNOME has no "focus the window to the left".
-  **No `run` yet:** launchers need GNOME's custom-keybinding list, which
-  Keylex would have to merge with yours; not done yet.
 - **Keys:** GNOME matches characters (keysyms), so character keys go
   through `layout`, like for shells.
 - **`native`:** `schema key`, e.g.
   `native = { gnome = "org.gnome.desktop.wm.keybindings toggle-above" }`.
-  A native setting is set but not reset when you remove it later.
+  `native = { gnome = "run <command>" }` is a launcher, like `run`.
 - Tested against the real GNOME schemas (`gsettings` with the memory
   backend), not yet in a live session.
 
@@ -84,7 +91,8 @@ like, and its limits.
 - **Writes:** `~/.config/fish/conf.d/keylex.fish`, which fish loads at
   startup automatically. Open a new shell to pick up changes.
 - **Version:** fish 4.0+ key notation (`bind ctrl-w ...`). fish 3.x
-  doesn't understand it.
+  would read it as literal text, so the file checks `$version` and binds
+  nothing there (Ubuntu 22.04 ships fish 3.3).
 - **Keys:** a terminal only passes characters to the shell, so character
   keys are converted using `layout`: with `layout = "de"`, `ctrl+z` becomes
   `ctrl-y`. Skipped with a warning: `super` chords (terminals don't pass
@@ -100,7 +108,8 @@ like, and its limits.
 ## `tmux`
 
 - **Writes:** `~/.config/tmux/keylex.conf`. Add
-  `source-file ~/.config/tmux/keylex.conf` to your `tmux.conf` once.
+  `source-file -q ~/.config/tmux/keylex.conf` to your `tmux.conf` once
+  (`-q`: no error on machines where keylex hasn't run yet).
   When `apply` runs inside tmux, it reloads the file right away.
 - **Bindings** go into the root table (`bind-key -n`), so they work
   without the prefix.

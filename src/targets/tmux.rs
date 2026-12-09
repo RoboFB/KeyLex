@@ -1,5 +1,5 @@
 //! tmux: writes `~/.config/tmux/keylex.conf`, loaded from `tmux.conf` with
-//! `source-file ~/.config/tmux/keylex.conf`.
+//! `source-file -q ~/.config/tmux/keylex.conf`.
 //!
 //! Bindings go into the root table (`bind-key -n`), so they work without
 //! the prefix. tmux sees every key before the shell inside it, so a chord
@@ -48,7 +48,7 @@ impl Target for Tmux {
     fn render(&self, binds: &[Binding], layout: Layout, _os: &str) -> String {
         let mut text = format!(
             "# {MARKER} from keylex.toml. Edit that file and run `keylex apply`.\n\
-             # Load it from tmux.conf with: source-file ~/.config/tmux/keylex.conf\n"
+             # Load it from tmux.conf with: source-file -q ~/.config/tmux/keylex.conf\n"
         );
         for b in binds {
             let key = key_name(&b.chord, layout).expect("compile rejected unbindable chords");
@@ -71,7 +71,7 @@ impl Target for Tmux {
     }
 
     fn setup_hint(&self) -> Option<&'static str> {
-        Some("add `source-file ~/.config/tmux/keylex.conf` to your tmux.conf once")
+        Some("add `source-file -q ~/.config/tmux/keylex.conf` to your tmux.conf once")
     }
 
     /// Reload right away when `apply` runs inside tmux; otherwise tmux picks

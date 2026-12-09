@@ -15,6 +15,8 @@ pub struct Binding {
     pub command: String,
     /// What it does, for comments and messages: an action id, `run kitty`, ...
     pub label: String,
+    /// Position of its `[[bind]]` in the config, counting from 0.
+    pub index: usize,
 }
 
 /// The compile result: bindings grouped by target, plus diagnostics.
@@ -135,6 +137,7 @@ pub fn compile(config: &Config) -> Output {
                 chord,
                 command,
                 label: label.clone(),
+                index,
             });
             applied += 1;
         }

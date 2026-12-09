@@ -8,3 +8,4 @@ pub mod config;
 pub mod install;
 pub mod keys;
 pub mod targets;
+pub mod web;

@@ -7,9 +7,9 @@ use clap::{Parser, Subcommand};
 
 use keylex::compile::{compile, Output};
 use keylex::config::Config;
-use keylex::install::{self, Change};
+use keylex::install;
 use keylex::keys::KEYS;
-use keylex::targets::{self, Target};
+use keylex::targets;
 
 const EXAMPLE: &str = include_str!("../examples/keylex.toml");
 
@@ -51,6 +51,12 @@ enum Command {
     Actions,
     /// List the key names usable in `keys = "..."`
     Keys,
+    /// Open a local web page to view, edit and apply the config
+    Web {
+        /// Print the address instead of opening a browser
+        #[arg(long)]
+        no_open: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -68,6 +74,9 @@ fn main() -> ExitCode {
         }
         Command::Check => load(config_path).and_then(|out| report(&out)),
         Command::Build { out, os } => load(config_path).and_then(|c| build(&c, &out, &os)),
+        Command::Web { no_open } => config_path
+            .ok_or_else(|| "no home directory; pass --config".to_string())
+            .and_then(|path| keylex::web::serve(&path, !no_open)),
         Command::Apply { dry_run, only } => {
             load(config_path).and_then(|c| apply(&c, dry_run, &only))
         }
@@ -158,78 +167,14 @@ fn build(out: &Output, dir: &Path, os: &str) -> Result<(), String> {
 
 fn apply(out: &Output, dry_run: bool, only: &[String]) -> Result<(), String> {
     report(out)?;
-    if let Some(bad) = only.iter().find(|n| targets::find(n).is_none()) {
-        return Err(format!("unknown target `{bad}`"));
-    }
-    let os = std::env::consts::OS;
-    for (target, binds) in &out.targets {
-        let skip = target.os().is_some_and(|t| t != os)
-            || (!only.is_empty() && !only.iter().any(|o| o == target.name()));
-        if skip {
-            continue;
-        }
-        if !target.present() {
-            println!("{:<9} skipped (not in use on this machine)", target.name());
-            continue;
-        }
-        let Some(path) = target.install_path() else {
-            continue;
-        };
-        let content = target.render(binds, out.layout, os);
+    for line in install::apply(out, dry_run, only)? {
         if dry_run {
-            print!("{}", install::diff(&path, &content));
-            continue;
-        }
-        let change =
-            install::write(&path, &content).map_err(|e| format!("{}: {e}", path.display()))?;
-        report_change(*target, &path, &change);
-        if change != Change::Unchanged {
-            activate(*target, &path);
+            print!("{line}");
+        } else {
+            println!("{line}");
         }
     }
     Ok(())
-}
-
-/// Runs the target's load command. A failure is reported, not fatal: the
-/// file is written either way and will be picked up on the next start.
-fn activate(target: &dyn Target, path: &Path) {
-    let Some(mut command) = target.activate(path) else {
-        return;
-    };
-    match command.status() {
-        Ok(status) if status.success() => println!("{:<9} loaded", target.name()),
-        Ok(status) => eprintln!("warning: {}: loading failed ({status})", target.name()),
-        Err(e) => eprintln!(
-            "warning: {}: could not run {:?}: {e}",
-            target.name(),
-            command.get_program()
-        ),
-    }
-}
-
-fn report_change(target: &dyn Target, path: &Path, change: &Change) {
-    let what = match change {
-        Change::Unchanged => return println!("{:<9} unchanged {}", target.name(), path.display()),
-        Change::Created => "created",
-        Change::Updated => "updated",
-        Change::Replaced { backup } => {
-            println!(
-                "{:<9} replaced {} (original kept as {})",
-                target.name(),
-                path.display(),
-                backup.display()
-            );
-            ""
-        }
-    };
-    if !what.is_empty() {
-        println!("{:<9} {what} {}", target.name(), path.display());
-    }
-    if matches!(change, Change::Created | Change::Replaced { .. }) {
-        if let Some(hint) = target.setup_hint() {
-            println!("{:<9} setup: {hint}", "");
-        }
-    }
 }
 
 fn print_actions() {
@@ -242,7 +187,15 @@ fn print_actions() {
     for (action, names) in table {
         println!("{action:<22} {}", names.join(", "));
     }
-    println!("\n`run = \"program\"` launches a program on: hyprland, windows");
+    let run: Vec<&str> = targets::all()
+        .iter()
+        .filter(|t| t.run_command("x").is_some())
+        .map(|t| t.name())
+        .collect();
+    println!(
+        "\n`run = \"program\"` launches a program on: {}",
+        run.join(", ")
+    );
 }
 
 fn print_keys() {

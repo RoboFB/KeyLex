@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use similar::TextDiff;
 
-use crate::targets::MARKER;
+use crate::compile::Output;
+use crate::targets::{self, Target, MARKER};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Change {
@@ -58,6 +59,82 @@ pub fn write(path: &Path, content: &str) -> io::Result<Change> {
     };
     fs::write(path, content)?;
     Ok(change)
+}
+
+/// Where `target`'s file goes on this machine, or why it is left out.
+pub fn destination(target: &dyn Target) -> Result<PathBuf, &'static str> {
+    if target.os().is_some_and(|os| os != std::env::consts::OS) {
+        return Err("other OS");
+    }
+    if !target.present() {
+        return Err("not in use on this machine");
+    }
+    target.install_path().ok_or("no install path (HOME unset?)")
+}
+
+/// `keylex apply`: writes (or with `dry_run`, diffs) every target in use on
+/// this machine, limited to `only` if it isn't empty. Returns what happened,
+/// one line per message. The config must already be free of errors.
+pub fn apply(out: &Output, dry_run: bool, only: &[String]) -> Result<Vec<String>, String> {
+    if let Some(bad) = only.iter().find(|n| targets::find(n).is_none()) {
+        return Err(format!("unknown target `{bad}`"));
+    }
+    let mut log = Vec::new();
+    for (target, binds) in &out.targets {
+        let name = target.name();
+        if !only.is_empty() && !only.iter().any(|o| o == name) {
+            continue;
+        }
+        let path = match destination(*target) {
+            Ok(path) => path,
+            Err("other OS") => continue,
+            Err(why) => {
+                log.push(format!("{name:<9} skipped ({why})"));
+                continue;
+            }
+        };
+        let content = target.render(binds, out.layout, std::env::consts::OS);
+        if dry_run {
+            log.push(diff(&path, &content));
+            continue;
+        }
+        let change = write(&path, &content).map_err(|e| format!("{}: {e}", path.display()))?;
+        let shown = path.display();
+        match &change {
+            Change::Unchanged => {
+                log.push(format!("{name:<9} unchanged {shown}"));
+                continue;
+            }
+            Change::Created => log.push(format!("{name:<9} created {shown}")),
+            Change::Updated => log.push(format!("{name:<9} updated {shown}")),
+            Change::Replaced { backup } => log.push(format!(
+                "{name:<9} replaced {shown} (original kept as {})",
+                backup.display()
+            )),
+        }
+        if matches!(change, Change::Created | Change::Replaced { .. }) {
+            if let Some(hint) = target.setup_hint() {
+                log.push(format!("{:<9} setup: {hint}", ""));
+            }
+        }
+        log.extend(activate(*target, &path));
+    }
+    Ok(log)
+}
+
+/// Runs the target's load command. A failure is reported, not fatal: the
+/// file is written either way and will be picked up on the next start.
+fn activate(target: &dyn Target, path: &Path) -> Option<String> {
+    let mut command = target.activate(path)?;
+    let name = target.name();
+    Some(match command.status() {
+        Ok(status) if status.success() => format!("{name:<9} loaded"),
+        Ok(status) => format!("warning: {name}: loading failed ({status})"),
+        Err(e) => format!(
+            "warning: {name}: could not run {:?}: {e}",
+            command.get_program()
+        ),
+    })
 }
 
 #[cfg(test)]
