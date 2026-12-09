@@ -1,0 +1,275 @@
+# keylex.toml: all your keybindings, in one place.
+#
+#   keylex check             find mistakes and conflicts
+#   keylex apply --dry-run   see what would change
+#   keylex apply             write the files (originals are backed up)
+#   keylex actions           list every shared action
+#   keylex keys              list every key name
+#
+# Keys name a *position*, spelled as on a US keyboard. On a German keyboard
+# `ctrl+z` is the key labeled Y. Set `layout` to your keyboard: it only
+# matters for terminals/shells, which see characters, not positions.
+layout = "us"   # or "de"
+
+# ---------------------------------------------------------------------------
+# One [[bind]] per shortcut. Pick what it does with ONE of:
+#   action = "tab.close"     shared action, every app that knows it gets it
+#   run    = "kitty"         launch a program (desktop targets)
+#   native = { vscode = "workbench.action.zenMode" }   an app's own command
+# Optional:
+#   only   = ["vscode"]      restrict to some targets
+#   native = { ... }         next to `action`, overrides it for one target
+#
+# The modifier says where a chord acts, Shift means "more of the same":
+#   Super = desktop/windows   Ctrl = the program/document
+#   Alt   = inside a program (panes, back/forward)   Super+Alt = session
+# Full rules: docs/keybinding-grammar.md
+#
+# How these defaults were chosen (details: docs/research/shortcuts.md):
+# - Each chord is already the default in several big tools, so existing
+#   muscle memory keeps working.
+# - Only letters, digits, arrows, Enter, Space, Escape, F-keys and
+#   PgUp/PgDn. Keys like / ` ; = [ ] sit somewhere else (or behind Shift,
+#   AltGr or a dead key) on German and other layouts.
+# - No Ctrl+Alt chords: on Windows, AltGr *is* Ctrl+Alt, so they would
+#   swallow characters like @ [ ] { } on German keyboards.
+# - Not bound on purpose:
+#     Super+L      locks the screen on Windows (can't be taken over),
+#                  GNOME and KDE
+#     Super+Q/C    opposite meanings across desktops (Hyprland opens a
+#                  terminal, niri closes), and Win+C is Copilot
+#     Super+M      exits Hyprland in its example config
+#     toggle comment, terminal panel: VS Code's defaults (Ctrl+# and
+#                  Ctrl+Ö on German layouts) already sit on the right key
+# - Hyprland runs *every* bind for a chord. If your own hyprland.lua binds
+#   one of the chords below, remove it there.
+# ---------------------------------------------------------------------------
+
+# --- Tabs and files: the same keys as every browser -------------------------
+[[bind]]
+keys = "ctrl+w"
+action = "tab.close"
+
+[[bind]]
+keys = "ctrl+t"
+action = "tab.new"
+
+[[bind]]
+keys = "ctrl+shift+t"
+action = "tab.reopen"
+
+[[bind]]
+keys = "ctrl+pagedown"
+action = "tab.next"
+
+[[bind]]
+keys = "ctrl+pageup"
+action = "tab.prev"
+
+[[bind]]
+keys = "ctrl+s"
+action = "file.save"
+
+# --- Search -----------------------------------------------------------------
+[[bind]]
+keys = "ctrl+p"
+action = "search.files"
+
+[[bind]]
+keys = "ctrl+shift+p"
+action = "search.commands"
+
+[[bind]]
+keys = "ctrl+shift+f"
+action = "search.text"
+
+[[bind]]
+keys = "ctrl+r"
+action = "search.history"
+
+# --- Editing: VS Code and fish behave the same ------------------------------
+[[bind]]
+keys = "ctrl+z"
+action = "edit.undo"
+
+# Ctrl+Y is redo in Word and VS Code on Windows, and works in fish. Terminals
+# can't tell Ctrl+Shift+Z apart from Ctrl+Z, so it isn't used here.
+[[bind]]
+keys = "ctrl+y"
+action = "edit.redo"
+
+[[bind]]
+keys = "ctrl+left"
+action = "word.left"
+
+[[bind]]
+keys = "ctrl+right"
+action = "word.right"
+
+[[bind]]
+keys = "ctrl+backspace"
+action = "word.delete_back"
+
+[[bind]]
+keys = "ctrl+delete"
+action = "word.delete_forward"
+
+# --- Code navigation (VS Code defaults, made explicit) ----------------------
+[[bind]]
+keys = "f12"
+action = "go.definition"
+
+[[bind]]
+keys = "alt+left"
+action = "go.back"
+
+[[bind]]
+keys = "alt+right"
+action = "go.forward"
+
+# --- Windows: Super + vim direction keys (Hyprland) -------------------------
+# Super+L is skipped (screen lock elsewhere), so focus right uses the arrow
+# key, and Super+arrows work for every direction.
+[[bind]]
+keys = "super+h"
+action = "window.focus_left"
+
+[[bind]]
+keys = "super+j"
+action = "window.focus_down"
+
+[[bind]]
+keys = "super+k"
+action = "window.focus_up"
+
+[[bind]]
+keys = "super+left"
+action = "window.focus_left"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+down"
+action = "window.focus_down"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+up"
+action = "window.focus_up"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+right"
+action = "window.focus_right"
+only = ["hyprland"]
+
+# Moving windows: Hyprland moves them, Windows snaps them (Win+arrows).
+[[bind]]
+keys = "super+shift+h"
+action = "window.move_left"
+
+[[bind]]
+keys = "super+shift+j"
+action = "window.move_down"
+
+[[bind]]
+keys = "super+shift+k"
+action = "window.move_up"
+
+[[bind]]
+keys = "super+shift+l"
+action = "window.move_right"
+
+# i3/sway convention, plus Alt+F4 which every desktop already knows.
+[[bind]]
+keys = "super+shift+q"
+action = "window.close"
+
+[[bind]]
+keys = "alt+f4"
+action = "window.close"
+
+[[bind]]
+keys = "super+f"
+action = "window.maximize"
+
+[[bind]]
+keys = "super+shift+f"
+action = "window.fullscreen"
+
+[[bind]]
+keys = "super+shift+space"
+action = "window.float"
+
+# --- Workspaces and session -------------------------------------------------
+# Same chords as GNOME's workspace switching.
+[[bind]]
+keys = "super+pagedown"
+action = "workspace.next"
+
+[[bind]]
+keys = "super+pageup"
+action = "workspace.prev"
+
+# Win+L stays the native lock on Windows; this chord locks on both.
+[[bind]]
+keys = "super+alt+l"
+action = "system.lock"
+
+# --- GNOME: keep its own defaults ------------------------------------------
+# A GNOME shortcut setting holds the full list of chords, so anything not
+# listed here is gone once keylex manages that setting. These keep GNOME's
+# Super+arrows tiling and Super+L lock alongside the chords above.
+[[bind]]
+keys = "super+left"
+action = "window.move_left"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+right"
+action = "window.move_right"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+up"
+action = "window.move_up"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+down"
+action = "window.move_down"
+only = ["gnome"]
+
+[[bind]]
+keys = "super+l"
+action = "system.lock"
+only = ["gnome"]
+
+# --- Panes inside an app: Alt + vim keys (tmux, VS Code editor groups) ------
+# tmux sees these before the shell inside it, so fish never gets Alt+H/J/K/L
+# while tmux runs.
+[[bind]]
+keys = "alt+h"
+action = "pane.focus_left"
+
+[[bind]]
+keys = "alt+j"
+action = "pane.focus_down"
+
+[[bind]]
+keys = "alt+k"
+action = "pane.focus_up"
+
+[[bind]]
+keys = "alt+l"
+action = "pane.focus_right"
+
+# --- Launchers: same key, a different program per OS -----------------------
+[[bind]]
+keys = "super+enter"
+run = "kitty"
+only = ["hyprland"]
+
+[[bind]]
+keys = "super+enter"
+run = "wt"
+only = ["windows"]
