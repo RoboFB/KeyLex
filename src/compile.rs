@@ -48,7 +48,7 @@ pub fn compile(config: &Config) -> Output {
     let mut taken: HashMap<(&str, Chord), String> = HashMap::new();
 
     for (index, bind) in config.binds.iter().enumerate() {
-        let here = format!("bind #{} (`{}`)", index + 1, bind.keys);
+        let here = format!("{} (`{}`)", bind.loc, bind.keys);
         let chord = match Chord::parse(&bind.keys) {
             Ok(chord) => chord,
             Err(e) => {
@@ -56,7 +56,7 @@ pub fn compile(config: &Config) -> Output {
                 continue;
             }
         };
-        let here = format!("bind #{} (`{chord}`)", index + 1);
+        let here = format!("{} (`{chord}`)", bind.loc);
 
         if bind.action.is_some() && bind.run.is_some() {
             out.errors

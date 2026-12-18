@@ -42,7 +42,8 @@ the config file a program already reads; only add a runtime component
 
 1. **CLI** (done): `init`, `check`, `build`, `apply`, `actions`, `keys`.
 2. **Local web page** (done, `keylex web`, like fish's `fish_config`):
-   edit with live checking, binding table, keyboard picture per modifier
+   edit with live checking, binding table, bindings grouped by action
+   (window, tab, pane…) as building blocks, keyboard picture per modifier
    set, generated files and diffs, add-by-pressing-the-chord, apply.
    Next: show the user's existing app/desktop shortcuts next to Keylex's,
    so clashes with bindings Keylex doesn't manage become visible too.

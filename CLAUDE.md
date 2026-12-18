@@ -46,7 +46,8 @@ Keep `docs/` in sync with behaviour. `docs/research/` holds verified shortcut re
 - **New default bindings follow docs/keybinding-grammar.md** (Super =
   desktop, Ctrl = program, Alt = inside a program, Shift = more of the
   same, no Ctrl+Alt).
-- `examples/keylex.toml` is user-facing; `tests/example.rs` keeps it free
-  of errors and warnings.
+- `examples/*.toml` is user-facing (`keylex.toml` includes `desktop.toml`
+  and `apps.toml`; `keylex init` writes all three); `tests/example.rs`
+  keeps them free of errors and warnings.
 - `cfg!(windows)` paths aren't exercised in this Linux dev environment;
   the `x86_64-pc-windows-gnu` std isn't installable offline here.

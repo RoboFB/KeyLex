@@ -96,32 +96,42 @@ impl Server {
         let json_ok = |v: Value| (200, "application/json", v.to_string());
         match (method, route) {
             ("GET", "") => (200, "text/html", PAGE.to_string()),
-            ("GET", "api/state") => {
-                let text = fs::read_to_string(&self.path).unwrap_or_default();
-                let mut v = state(&text);
-                v["text"] = json!(text);
-                v["path"] = json!(self.path.display().to_string());
-                v["exists"] = json!(self.path.exists());
-                json_ok(v)
-            }
-            ("POST", "api/check") => json_ok(state(body)),
+            ("GET", "api/state") => json_ok(state(&self.path, &Edits::new())),
+            ("POST", "api/check") => match serde_json::from_str::<Edits>(body) {
+                Ok(edits) => json_ok(state(&self.path, &edits)),
+                Err(e) => (400, "text/plain", e.to_string()),
+            },
             ("POST", "api/save") => {
                 let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-                let saved = self
-                    .path
-                    .parent()
-                    .map_or(Ok(()), fs::create_dir_all)
-                    .and_then(|()| fs::write(&self.path, body));
-                match saved {
-                    Ok(()) => json_ok(state(body)),
-                    Err(e) => (500, "text/plain", format!("{}: {e}", self.path.display())),
+                let edits: Edits = match serde_json::from_str(body) {
+                    Ok(edits) => edits,
+                    Err(e) => return (400, "text/plain", e.to_string()),
+                };
+                // Only files that belong to the config, so the page can't write anywhere else.
+                let allowed = files(&self.path, &edits);
+                for (path, text) in &edits {
+                    let path = PathBuf::from(path);
+                    if !allowed.contains(&path) {
+                        return (
+                            403,
+                            "text/plain",
+                            format!("{} is not part of the config", path.display()),
+                        );
+                    }
+                    let saved = path
+                        .parent()
+                        .map_or(Ok(()), fs::create_dir_all)
+                        .and_then(|()| fs::write(&path, text));
+                    if let Err(e) = saved {
+                        return (500, "text/plain", format!("{}: {e}", path.display()));
+                    }
                 }
+                json_ok(state(&self.path, &Edits::new()))
             }
             ("POST", "api/apply") => {
                 let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
                 let dry_run = body == "dry-run";
-                let text = fs::read_to_string(&self.path).unwrap_or_default();
-                let result = Config::parse(&text).and_then(|config| {
+                let result = Config::load(&self.path).and_then(|config| {
                     let out = compile(&config);
                     match out.errors.first() {
                         Some(e) => Err(format!("fix the config first: {e}")),
@@ -140,8 +150,47 @@ impl Server {
     }
 }
 
-/// Everything the page shows for one version of the config text.
-fn state(text: &str) -> Value {
+/// Unsaved edits from the page: file path -> text.
+type Edits = BTreeMap<String, String>;
+
+/// Loads the config at `path`, with `edits` in place of those files on disk.
+/// A file that doesn't exist yet reads as empty, so a new include can be
+/// written in the page and created by saving it.
+fn load(path: &Path, edits: &Edits) -> Result<Config, String> {
+    Config::load_with(
+        path,
+        &|p: &Path| match edits.get(&p.display().to_string()) {
+            Some(text) => Ok(text.clone()),
+            None => match fs::read_to_string(p) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+                read => read,
+            },
+        },
+    )
+}
+
+/// The config's files: with the edits, else as on disk, else just the main one.
+fn files(path: &Path, edits: &Edits) -> Vec<PathBuf> {
+    load(path, edits)
+        .or_else(|_| load(path, &Edits::new()))
+        .map_or_else(|_| vec![path.to_path_buf()], |c| c.files)
+}
+
+/// Everything the page shows for one version of the config's files.
+fn state(path: &Path, edits: &Edits) -> Value {
+    let main_dir = path.parent().unwrap_or(Path::new(""));
+    let sources: Vec<Value> = files(path, edits)
+        .iter()
+        .map(|p| {
+            let key = p.display().to_string();
+            json!({
+                "path": key,
+                "name": p.strip_prefix(main_dir).unwrap_or(p).display().to_string(),
+                "text": edits.get(&key).cloned().unwrap_or_else(|| fs::read_to_string(p).unwrap_or_default()),
+                "exists": p.exists(),
+            })
+        })
+        .collect();
     let base = json!({
         "actions": actions(),
         "keys": keys(),
@@ -151,11 +200,12 @@ fn state(text: &str) -> Value {
             "run": t.run_command("x").is_some(),
         })).collect::<Vec<_>>(),
     });
-    let config = match Config::parse(text) {
+    let config = match load(path, edits) {
         Ok(config) => config,
         Err(e) => {
             let mut v = base;
-            v["errors"] = json!([format!("not valid TOML: {e}")]);
+            v["sources"] = json!(sources);
+            v["errors"] = json!([e]);
             v["warnings"] = json!([]);
             v["binds"] = json!([]);
             v["files"] = json!([]);
@@ -184,6 +234,9 @@ fn state(text: &str) -> Value {
             let chord = crate::keys::Chord::parse(&bind.keys).ok();
             json!({
                 "index": index,
+                "file": config.files[bind.file].display().to_string(),
+                "pos": bind.pos,
+                "loc": bind.loc,
                 "keys": bind.keys,
                 "chord": chord.map(|c| c.to_string()),
                 "what": what,
@@ -219,6 +272,7 @@ fn state(text: &str) -> Value {
         .collect();
 
     let mut v = base;
+    v["sources"] = json!(sources);
     v["layout"] = json!(match out.layout {
         crate::keys::Layout::Us => "us",
         crate::keys::Layout::De => "de",
@@ -327,9 +381,18 @@ fn open_browser(url: &str) {
 mod tests {
     use super::*;
 
+    fn edits(text: &str) -> (PathBuf, Edits) {
+        let path = PathBuf::from("/nonexistent/keylex/keylex.toml");
+        (
+            path.clone(),
+            Edits::from([(path.display().to_string(), text.to_string())]),
+        )
+    }
+
     #[test]
     fn state_maps_binds_to_targets() {
-        let v = state("[[bind]]\nkeys = \"ctrl+w\"\naction = \"tab.close\"");
+        let (path, edits) = edits("[[bind]]\nkeys = \"ctrl+w\"\naction = \"tab.close\"");
+        let v = state(&path, &edits);
         assert_eq!(v["errors"], json!([]));
         assert_eq!(v["binds"][0]["targets"], json!(["vscode"]));
         assert_eq!(v["binds"][0]["what"]["action"], "tab.close");
@@ -343,11 +406,22 @@ mod tests {
 
     #[test]
     fn bad_toml_is_an_error_not_a_crash() {
-        let v = state("[[bind]\nkeys =");
+        let (path, edits) = edits("[[bind]\nkeys =");
+        let v = state(&path, &edits);
         assert!(v["errors"][0]
             .as_str()
             .unwrap()
-            .starts_with("not valid TOML"));
+            .starts_with("/nonexistent/keylex/keylex.toml"));
+        assert_eq!(v["sources"][0]["text"], "[[bind]\nkeys =");
+    }
+
+    #[test]
+    fn new_include_reads_as_empty_and_is_listed() {
+        let (path, edits) = edits("include = [\"apps/vscode.toml\"]");
+        let v = state(&path, &edits);
+        assert_eq!(v["errors"], json!([]));
+        assert_eq!(v["sources"][1]["name"], "apps/vscode.toml");
+        assert_eq!(v["sources"][1]["exists"], false);
     }
 
     #[test]

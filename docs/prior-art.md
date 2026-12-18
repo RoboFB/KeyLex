@@ -12,7 +12,7 @@ Status: **research notes**, not a spec. This document exists so design
 decisions in Keylex (the action vocabulary, the capture/dispatch split, the
 fallback tiers) can be checked against what other remapping tools already
 do — and, as importantly, where they've hit walls Keylex will hit too. See
-[protocol.md](protocol.md) for Keylex's own wire format; this file is the
+`protocol.md` for Keylex's own wire format; this file is the
 external survey that motivated some of its choices.
 
 Every tool below is placed by **which layer it sits at**, because that's
@@ -146,7 +146,7 @@ unimplemented; the research turned up *why* it's not just a missing
   `RegisterHotkey` combo (any `#HotIf` context, any `~`/`*`/`$` modifier
   prefix, any custom multi-key combo) via a **`WH_KEYBOARD_LL`** low-level
   keyboard hook — the same primitive Keylex's own
-  [`src/capture/windows.rs`](../src/capture/windows.rs) uses. Suppression
+  `src/capture/windows.rs` uses. Suppression
   works the same way in both: return non-zero instead of calling
   `CallNextHookEx`. A documented, non-hypothetical cost of this approach
   (true for AHK, PowerToys, and Keylex alike): `WH_KEYBOARD_LL` hooks from
@@ -219,7 +219,7 @@ you see quoted for it elsewhere as unverified.
   *server* reachable by arbitrary plugins, so — like Keylex's Chrome
   target — the roles are fixed with the hardware-facing app as the
   connection's "server" role from the plugin's point of view. See
-  [protocol.md](protocol.md#websocket) for Keylex's own reasoning about
+  `protocol.md` for Keylex's own reasoning about
   which side of a WebSocket has to be the server given what each end is
   capable of.
 - **[skate702](https://x.com/skate702)** (Sebastian Hahner, Twitch/X
@@ -235,7 +235,7 @@ you see quoted for it elsewhere as unverified.
   one connection per dispatch rather than one persistent connection.
   That's a real, measurable design tradeoff (TCP handshake + HTTP parsing
   overhead per keystroke, vs. Keylex's explicit choice — noted in
-  [protocol.md](protocol.md) — to keep the WebSocket connection open
+  `protocol.md` — to keep the WebSocket connection open
   specifically because "re-handshaking a WebSocket on every keystroke
   would be wasteful on the keyboard-input path"). HotkeylessAHK optimizes
   for zero-friction discoverability (any AHK function is instantly a
@@ -263,7 +263,7 @@ apps:
   of the physical input" for controllers in essentially the same shape
   Keylex is solving it for keyboard+app actions. This is validation that
   the "middle vocabulary" architectural bet (an action layer between raw
-  input and app-specific commands, per [protocol.md](protocol.md)'s LSP
+  input and app-specific commands, per `protocol.md`'s LSP
   comparison) is a proven pattern elsewhere, not a novel risk.
 - **[reWASD](https://www.rewasd.com/)** and **DS4Windows** — both build a
   **virtual controller device** and remap onto it, architecturally
@@ -365,7 +365,7 @@ For general-purpose keyboard/mouse *libraries* (as opposed to the
 standalone products above) — pynput, libuiohook and everything built on
 it, robotgo, global-hotkey, and why none of them can replace Keylex's own
 hand-rolled capture layer — see the dedicated companion doc,
-[libraries.md](libraries.md). The Rust crates listed below are repeated
+`libraries.md`. The Rust crates listed below are repeated
 here because they're closer to Keylex's own domain (remapping daemons)
 than that survey's app-hotkey-library focus.
 

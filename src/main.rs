@@ -11,7 +11,12 @@ use keylex::install;
 use keylex::keys::KEYS;
 use keylex::targets;
 
-const EXAMPLE: &str = include_str!("../examples/keylex.toml");
+/// The starter config `init` writes: the main file and what it includes.
+const EXAMPLE: [(&str, &str); 3] = [
+    ("keylex.toml", include_str!("../examples/keylex.toml")),
+    ("desktop.toml", include_str!("../examples/desktop.toml")),
+    ("apps.toml", include_str!("../examples/apps.toml")),
+];
 
 /// One keybinding config, compiled into every app's own format.
 #[derive(Parser)]
@@ -103,20 +108,25 @@ fn default_config_path() -> Option<PathBuf> {
 
 fn init(path: Option<PathBuf>) -> Result<(), String> {
     let path = path.ok_or("no home directory; pass --config")?;
-    if path.exists() {
+    let dir = path.parent().unwrap_or(Path::new(""));
+    // The main file goes where asked, the included ones next to it.
+    let files: Vec<(PathBuf, &str)> = EXAMPLE
+        .iter()
+        .enumerate()
+        .map(|(i, (name, text))| (if i == 0 { path.clone() } else { dir.join(name) }, *text))
+        .collect();
+    if let Some((taken, _)) = files.iter().find(|(p, _)| p.exists()) {
         return Err(format!(
             "{} already exists, not overwriting it",
-            path.display()
+            taken.display()
         ));
     }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    for (file, text) in &files {
+        fs::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+        println!("wrote {}", file.display());
     }
-    fs::write(&path, EXAMPLE).map_err(|e| e.to_string())?;
-    println!(
-        "wrote {}\nnext: edit it, then `keylex check` and `keylex apply --dry-run`",
-        path.display()
-    );
+    println!("next: edit them, then `keylex check` and `keylex apply --dry-run`");
     Ok(())
 }
 

@@ -1,6 +1,7 @@
 # Using Keylex with chezmoi
 
-The simplest split: **chezmoi syncs your `keylex.toml`; Keylex writes
+The simplest split: **chezmoi syncs your config folder (`keylex.toml`
+and the files it includes); Keylex writes
 the generated files** on each machine. The generated files stay out of
 your dotfiles repo, and every machine generates the right variant (VS Code
 writes `meta` on Linux and `win` on Windows, Hyprland only on Linux, and
@@ -8,16 +9,18 @@ so on).
 
 ## Setup
 
-1. Keep the config in your chezmoi source dir, and let chezmoi link it
-   into place, so edits (by hand or with `keylex web`) land in the repo
-   right away, with no `chezmoi re-add`:
+1. Keep the config folder in your chezmoi source dir, and let chezmoi
+   link it into place, so edits (by hand or with `keylex web`) land in the
+   repo right away, with no `chezmoi re-add`. Link the whole folder, not
+   just `keylex.toml`: included files are found next to it.
 
    ```bash
    cd "$(chezmoi source-path)"
-   mv ~/.config/keylex/keylex.toml keylex.toml     # or: keylex init -c keylex.toml
-   echo keylex.toml >> .chezmoiignore              # not deployed as ~/keylex.toml
-   mkdir -p private_dot_config/keylex
-   echo '{{ .chezmoi.sourceDir }}/keylex.toml' > private_dot_config/keylex/symlink_keylex.toml.tmpl
+   mv ~/.config/keylex keylex                      # or: keylex init -c keylex/keylex.toml
+   echo keylex >> .chezmoiignore                   # not deployed as ~/keylex
+   echo gnome.sh > keylex/.gitignore               # generated per machine (GNOME target)
+   mkdir -p private_dot_config
+   echo '{{ .chezmoi.sourceDir }}/keylex' > private_dot_config/symlink_keylex.tmpl
    chezmoi apply
    ```
 
@@ -30,12 +33,16 @@ so on).
 
    ```bash
    #!/bin/sh
-   # keylex.toml hash: {{ include "keylex.toml" | sha256sum }}
+   # config hashes, one line per file:
+   # {{ include "keylex/keylex.toml" | sha256sum }}
+   # {{ include "keylex/desktop.toml" | sha256sum }}
+   # {{ include "keylex/apps.toml" | sha256sum }}
    command -v keylex >/dev/null && keylex apply
    ```
 
    chezmoi runs `run_onchange_` scripts again whenever their rendered
-   content changes, and the hash comment changes with the config. The
+   content changes, and the hash comments change with the config. Add a
+   line when you add an included file. The
    `command -v` check keeps `chezmoi apply` working on machines without
    Keylex.
 

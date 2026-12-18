@@ -52,8 +52,8 @@ Chrome, bash, terminal emulators and more are planned; see
 
 ```bash
 cargo install --path .          # or: cargo build --release
-keylex init                     # writes a commented starter config
-$EDITOR ~/.config/keylex/keylex.toml
+keylex init                     # writes a commented starter config (3 files)
+$EDITOR ~/.config/keylex/*.toml
 keylex check                    # errors, conflicts, skipped bindings
 keylex apply --dry-run          # show the diff
 keylex apply                    # write the files
@@ -61,10 +61,15 @@ keylex web                      # or all of the above in a local web page
 ```
 
 `keylex web` opens a page in your browser, like fish's `fish_config`: edit
-the config with live checking, see every binding as a table and on a
-keyboard picture, preview each generated file and its diff, add a binding
+the config with live checking, see every binding as a table, grouped by
+what it acts on (window, tab, pane…) and on a keyboard picture, preview each generated file and its diff, add a binding
 by pressing the chord, save and apply. It only listens on 127.0.0.1 and
 behind a random token; stop it with Ctrl+C.
+
+The starter config is `keylex.toml` plus two files it includes:
+`desktop.toml` (Super: windows, workspaces, launchers) and `apps.toml`
+(Ctrl and Alt: tabs, search, editing, panes). Split or add files as you
+like; see [docs/config.md](docs/config.md#includes).
 
 On Windows the config lives at `%APPDATA%\keylex\keylex.toml`.
 
@@ -104,15 +109,16 @@ warning instead of producing a binding that never fires.
 | `keylex apply [--dry-run] [--only TARGET]` | Install this machine's files |
 | `keylex actions` | List shared actions and which targets understand them |
 | `keylex keys` | List key names |
+| `keylex web [--no-open]` | Edit, check and apply the config in a local web page |
 
 `-c FILE` picks a different config for any command.
 
 ## Using it with chezmoi (or any dotfiles repo)
 
-Keep `keylex.toml` in your dotfiles and let Keylex own the generated
+Keep the config folder in your dotfiles and let Keylex own the generated
 files. Two setups work:
 
-- **Simple:** have chezmoi manage only `~/.config/keylex/keylex.toml`, and
+- **Simple:** have chezmoi link `~/.config/keylex` to your dotfiles, and
   run `keylex apply` from a chezmoi `run_onchange_` script so it reruns
   whenever the config changes. See [docs/chezmoi.md](docs/chezmoi.md).
 - **Everything in git:** run `keylex build -o <dir>` and commit the output,

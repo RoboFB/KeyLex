@@ -140,5 +140,5 @@ is cheap: add the id to every target that can do it (see
 
 `pane.*` moves between splits inside one app; `window.*` moves between
 windows on the desktop. They're separate on purpose, so you can give
-them related chords (for example `ctrl+alt+h` and `super+h`) without a
+them related chords (for example `alt+h` and `super+h`) without a
 conflict.

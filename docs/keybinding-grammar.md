@@ -6,7 +6,8 @@ answers two questions: **where does it act** (the modifier) and **what
 does it do** (the key). Shift changes *how much*.
 
 The research behind it is in [research/shortcuts.md](research/shortcuts.md).
-The starter config ([examples/keylex.toml](../examples/keylex.toml)) follows
+The starter config ([examples/keylex.toml](../examples/keylex.toml) and the
+files it includes) follows
 these rules; new defaults should too.
 
 ## 1. The modifier says where

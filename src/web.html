@@ -89,12 +89,26 @@ dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--p
 dialog::backdrop { background: rgb(0 0 0 / .35); }
 dialog .body { padding: 14px 16px; overflow: auto; max-height: 65vh; }
 dialog .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.sect { margin: 0 0 18px; }
+.sect h3 { font-size: 13px; margin: 0 0 8px; } .sect h3 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.card h4 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.fam { display: grid; grid-template-columns: 118px 1fr; gap: 4px 8px; padding: 3px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.fam .name { font-size: 13px; } .fam .name small { color: var(--muted); letter-spacing: 1px; margin-left: 3px; }
+.fam.unbound .name { color: var(--muted); }
+.blk { display: inline-flex; gap: 3px; align-items: baseline; margin: 1px 10px 1px 0; flex-wrap: wrap; }
+.blk kbd[data-i] { cursor: pointer; } .blk kbd[data-i]:hover { border-color: var(--accent); }
+.blk .hole { color: var(--muted); opacity: .6; padding: 0 4px; }
+.blk .same { font-size: 11px; color: var(--accent); }
+.plus { border: 0; padding: 0 4px; color: var(--accent); background: none; font-size: 12px; }
 dialog h2 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 </style>
 </head>
 <body>
 <header>
   <h1>keylex</h1>
+  <select id="file" title="The config and the files it includes"></select>
   <span class="path" id="path"></span>
   <span class="pill" id="status"></span>
   <button id="revert" title="Reload the file from disk">Revert</button>
@@ -109,6 +123,7 @@ dialog h2 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px s
   <section id="side">
     <nav>
       <button data-tab="binds" class="on">Bindings</button>
+      <button data-tab="groups">By action</button>
       <button data-tab="keyboard">Keyboard</button>
       <button data-tab="files">Generated files</button>
       <button data-tab="add">Add binding</button>
@@ -118,6 +133,11 @@ dialog h2 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px s
         <input id="filter" placeholder="Filter: key, action, program, target…" style="flex:1">
       </div>
       <table><thead><tr><th>Keys</th><th>Does</th><th>Lands in</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <div class="tab" id="tab-groups">
+      <p class="muted" style="font-size:12px;margin-top:0">Every shared action, grouped by what it acts on. Related actions sit in one row as building blocks:
+        one modifier plus a set of keys (H J K L, ‹ ›). A dim row isn't bound yet: ＋ adds it.</p>
+      <div id="groups"></div>
     </div>
     <div class="tab" id="tab-keyboard">
       <div class="bar" id="layers"></div>
@@ -162,7 +182,9 @@ const base = location.pathname.endsWith("/") ? location.pathname : location.path
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ed = $("editor");
-let S = null, saved = "", selected = -1, timer = 0, mods = { super: false, ctrl: false, alt: false, shift: false }, fileTab = null, fileMode = "diff";
+// One buffer per config file (main + includes), keyed by path.
+let buf = {}, saved = {}, cur = "", names = {};
+let S = null, selected = -1, timer = 0, mods = { super: false, ctrl: false, alt: false, shift: false }, fileTab = null, fileMode = "diff";
 
 async function api(path, body) {
   const r = await fetch(base + "api/" + path, body === undefined ? {} : { method: "POST", body });
@@ -172,19 +194,39 @@ async function api(path, body) {
 
 async function load() {
   const s = await api("state");
-  $("path").textContent = s.exists ? s.path : s.path + " (new file)";
-  ed.value = saved = s.text;
+  buf = {}; saved = {};
+  if (!s.sources.some((f) => f.path === cur)) cur = s.sources[0].path;
   show(s);
+  ed.value = buf[cur];
 }
+
+// Files with unsaved changes (a new, still empty include doesn't count).
+const changed = () => Object.keys(buf).filter((p) => buf[p] !== (saved[p] ?? ""));
+function openFile(path) {
+  if (path === cur) return;
+  buf[cur] = ed.value;
+  cur = path;
+  ed.value = buf[cur] ?? "";
+  ed.scrollTop = 0;
+  renderFiles_();
+}
+function renderFiles_() {
+  const ch = new Set(changed());
+  $("file").innerHTML = Object.keys(names).map((p) => `<option value="${esc(p)}" ${p === cur ? "selected" : ""}>${ch.has(p) ? "• " : ""}${esc(names[p])}</option>`).join("");
+  $("file").style.display = Object.keys(names).length > 1 ? "" : "none";
+  $("path").textContent = cur + (cur in saved ? "" : " (new file)");
+}
+$("file").onchange = () => openFile($("file").value);
 
 function check() {
   clearTimeout(timer);
-  timer = setTimeout(async () => show(await api("check", ed.value)), 200);
+  buf[cur] = ed.value;
+  timer = setTimeout(async () => show(await api("check", JSON.stringify(buf))), 200);
   dirty();
 }
 
 function dirty() {
-  const d = ed.value !== saved;
+  const d = changed().length > 0;
   $("save").disabled = !d;
   $("revert").disabled = !d;
   document.title = (d ? "• " : "") + "keylex";
@@ -192,6 +234,13 @@ function dirty() {
 
 function show(s) {
   S = s;
+  names = {};
+  for (const f of s.sources) {
+    names[f.path] = f.name;
+    if (!(f.path in buf)) { buf[f.path] = f.text; if (f.exists) saved[f.path] = f.text; }
+  }
+  names[cur] ??= cur;
+  renderFiles_();
   const e = s.errors.length, w = s.warnings.length;
   const st = $("status");
   st.className = "pill " + (e ? "bad" : w ? "warn" : "ok");
@@ -200,10 +249,10 @@ function show(s) {
   $("problems").innerHTML = s.errors.map((m) => `<div class="e">✕ ${esc(m)}</div>`).join("") +
     s.warnings.map((m) => `<div class="w">! ${esc(m)}</div>`).join("");
   [...$("problems").children].forEach((d) => {
-    const m = d.textContent.match(/bind #(\d+)/);
-    if (m) d.onclick = () => select(+m[1] - 1);
+    const b = s.binds.find((b) => d.textContent.slice(2).startsWith(b.loc + " ("));
+    if (b) d.onclick = () => select(b.index);
   });
-  renderRows(); renderKeyboard(); renderFiles(); renderAddOptions(); dirty();
+  renderRows(); renderGroups(); renderKeyboard(); renderFiles(); renderAddOptions(); dirty();
 }
 
 // ----- helpers -------------------------------------------------------------
@@ -222,9 +271,9 @@ function shortWhat(b) {
   return Object.values(b.native)[0] ?? "";
 }
 function notesFor(i) {
-  const tag = new RegExp(`bind #${i + 1} \\(`);
-  return S.errors.filter((m) => tag.test(m)).map((m) => ["e", m])
-    .concat(S.warnings.filter((m) => tag.test(m)).map((m) => ["w", m]));
+  const tag = S.binds[i].loc + " (";
+  return S.errors.filter((m) => m.startsWith(tag)).map((m) => ["e", m])
+    .concat(S.warnings.filter((m) => m.startsWith(tag)).map((m) => ["w", m]));
 }
 const chordKeys = (c) => c.split("+").map((p) => `<kbd>${esc(p)}</kbd>`).join("+");
 function parseChord(c) {
@@ -246,7 +295,7 @@ function renderRows() {
       if (!on && !(b.only || []).includes(t.name)) return "";
       return `<span class="chip ${on ? "on" : ""} ${here(t.name) ? "" : "away"}" style="--c:${color(t.name)}" title="${here(t.name) ? "" : "not on this machine"}">${t.name}</span>`;
     }).join("");
-    const notes = notesFor(b.index).map(([k, m]) => `<div class="note ${k}">${esc(m.replace(/^bind #\d+ \([^)]*\): /, ""))}</div>`).join("");
+    const notes = notesFor(b.index).map(([k, m]) => `<div class="note ${k}">${esc(m.replace(/^[^(]*bind #\d+ \([^)]*\): /, ""))}</div>`).join("");
     return `<tr class="bind ${b.index === selected ? "sel" : ""}" data-i="${b.index}"><td>${chordKeys(b.chord || b.keys)}</td>
       <td>${esc(whatText(b))}${notes}</td><td>${chips || '<span class="muted">nowhere</span>'}</td></tr>`;
   }).join("") || `<tr><td colspan="3" class="muted">No bindings${q ? " match" : ""}.</td></tr>`;
@@ -254,9 +303,12 @@ function renderRows() {
 }
 $("filter").oninput = renderRows;
 
-// Select the n-th [[bind]] block in the editor.
+// Open the file of bind i and select its [[bind]] block.
 function select(i) {
   selected = i;
+  const bind = S.binds[i];
+  openFile(bind.file);
+  i = bind.pos;
   const re = /^[ \t]*\[\[bind\]\]/gm;
   const starts = [];
   let m;
@@ -270,6 +322,110 @@ function select(i) {
   const line = ed.value.slice(0, starts[i]).split("\n").length - 1;
   ed.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(ed).lineHeight) - 60);
   renderRows();
+}
+
+// ----- by action -----------------------------------------------------------
+// Sections follow docs/keybinding-grammar.md: the layer an action belongs to.
+const SECTIONS = [
+  ["Desktop", "Super", ["window", "workspace", "system"]],
+  ["Program", "Ctrl", ["tab", "file", "search", "sidebar", "terminal", "edit"]],
+  ["Inside a program", "Alt", ["pane", "go"]],
+  ["Text and the command line", "Ctrl, Alt", ["word", "line", "suggestion"]],
+];
+const STEPS = ["left", "down", "up", "right", "prev", "next", "back", "forward", "start", "end"];
+const ARROW = { left: "←", down: "↓", up: "↑", right: "→", prev: "‹", next: "›", back: "‹", forward: "›", start: "⇤", end: "⇥" };
+
+// "window.focus_left" -> noun "window", family "focus", step "left".
+function splitAction(a) {
+  const dot = a.indexOf("."), noun = a.slice(0, dot), verb = a.slice(dot + 1);
+  const m = verb.match(new RegExp(`^(?:(.*)_)?(${STEPS.join("|")})$`));
+  return m ? { noun, fam: m[1] || "", step: m[2] } : { noun, fam: verb, step: "" };
+}
+
+const ARROWS = ["left", "down", "up", "right"];
+const keyCap = (k) => (k === "space" ? "Space" : cap(k));
+
+function renderGroups() {
+  const byAction = {};
+  for (const b of S.binds) if (b.what.action && b.chord) (byAction[b.what.action] ||= []).push(b);
+  // noun -> family -> [{ action, step }]
+  const nouns = {};
+  for (const a of new Set([...Object.keys(S.actions), ...Object.keys(byAction)])) {
+    const { noun, fam, step } = splitAction(a);
+    ((nouns[noun] ||= {})[fam] ||= []).push({ action: a, step });
+  }
+
+  const card = (noun) => {
+    const fams = Object.entries(nouns[noun]).map(([fam, members]) => {
+      members.sort((x, y) => STEPS.indexOf(x.step) - STEPS.indexOf(y.step));
+      // One block per modifier set: Super + [H J K L].
+      const blocks = {};
+      for (const { action, step } of members) for (const b of byAction[action] || []) {
+        const { m, key } = parseChord(b.chord);
+        const blk = (blocks[layerName(m)] ||= { m, keys: {} });
+        (blk.keys[step] ||= []).push({ key, b });
+      }
+      const label = fam || members.map((x) => x.step).join(" / ");
+      // Arrows and other keys on separate lines, so Super + H J K L and Super + ← ↓ ↑ → each read as one block.
+      const lines = Object.values(blocks).flatMap((blk) => {
+        const byLine = {};
+        for (const [st, ks] of Object.entries(blk.keys)) {
+          const seen = {};
+          for (const k of ks) {
+            const kind = ARROWS.includes(k.key) ? "arrow" : "other";
+            ((byLine[kind + (seen[kind] = (seen[kind] ?? -1) + 1)] ||= {})[st] = k);
+          }
+        }
+        return Object.keys(byLine).sort().map((l) => ({ m: blk.m, keys: byLine[l] }));
+      });
+      return { fam, label, members, blocks: lines };
+    });
+    // The same keys one Shift away from another block in this card: "focus + Shift".
+    // Same key wherever both have one (gaps allowed), and at least one shared.
+    const same = (f, a, g, b) => {
+      const pairs = f.members.map((x) => [a.keys[x.step]?.key, g.members.find((y) => y.step === x.step) && b.keys[x.step]?.key]);
+      return pairs.every(([p, q]) => !p || !q || p === q) && pairs.some(([p, q]) => p && p === q);
+    };
+    const shiftOf = (f, blk) => {
+      if (!blk.m.shift) return "";
+      const plain = { ...blk.m, shift: false };
+      const hit = fams.find((g) => g !== f && g.blocks.some((o) => sameMods(o.m, plain) && same(f, blk, g, o)));
+      return hit ? `= ${hit.label} + Shift` : "";
+    };
+    const rows = fams.map((f) => {
+      const arrows = f.members.every((x) => x.step) ? `<small>${f.members.map((x) => ARROW[x.step]).join("")}</small>` : "";
+      const name = f.fam ? f.label : "";
+      const blocks = f.blocks.map((blk) => {
+        const keys = f.members.map((x) => {
+          const k = blk.keys[x.step];
+          return k ? `<kbd data-i="${k.b.index}" title="${esc(k.b.chord)} → ${esc(x.action)}  [${esc(k.b.targets.join(", ") || "lands nowhere")}]"${k.b.targets.length ? "" : ' style="opacity:.5"'}>${esc(keyCap(k.key))}</kbd>`
+            : `<span class="hole" title="${esc(x.action)} not bound with ${layerName(blk.m)}">·</span>`;
+        }).join("");
+        const same = shiftOf(f, blk);
+        return `<span class="blk">${MODS.filter((x) => blk.m[x]).map((x) => `<kbd>${x[0].toUpperCase() + x.slice(1)}</kbd>`).join("+")}${layerName(blk.m) === "Base" ? "" : " +"} ${keys}${same ? `<span class="same">${same}</span>` : ""}</span>`;
+      }).join("");
+      const free = f.members.find((x) => !byAction[x.action] && S.actions[x.action]);
+      return `<div class="fam ${f.blocks.length ? "" : "unbound"}"><span class="name">${esc(name || f.label)}${arrows}</span>
+        <span>${blocks}${free ? `<button class="plus" data-a="${esc(free.action)}" title="bind ${esc(free.action)} (${esc(S.actions[free.action].join(", "))})">＋${f.blocks.length ? "" : " bind"}</button>` : ""}</span></div>`;
+    }).join("");
+    const where = [...new Set(Object.values(nouns[noun]).flat().flatMap((x) => S.actions[x.action] || []))];
+    return `<div class="card"><h4>${esc(noun)} ${where.map((t) => `<i class="dot" style="background:${color(t)}" title="${t}"></i>`).join("")}</h4>${rows}</div>`;
+  };
+
+  const placed = new Set(SECTIONS.flatMap((s) => s[2]));
+  const other = Object.keys(nouns).filter((n) => !placed.has(n)).sort();
+  const own = S.binds.filter((b) => !b.what.action);
+  let html = SECTIONS.concat(other.length ? [["Other", "", other]] : []).map(([title, mod, ns]) => {
+    const cards = ns.filter((n) => nouns[n]).map(card).join("");
+    return cards ? `<div class="sect"><h3>${title}<small>${mod}</small></h3><div class="cards">${cards}</div></div>` : "";
+  }).join("");
+  if (own.length) html += `<div class="sect"><h3>Your own<small>run and native</small></h3><div class="cards"><div class="card">${own.map((b) =>
+    `<div class="fam"><span class="name">${esc(shortWhat(b))}</span><span class="blk">${b.chord ? `<span data-i="${b.index}" style="cursor:pointer" title="${esc(whatText(b))}  [${esc(b.targets.join(", ") || "lands nowhere")}]">${chordKeys(b.chord)}</span>` : esc(b.keys)}</span></div>`).join("")}</div></div></div>`;
+  $("groups").innerHTML = html;
+  $("groups").querySelectorAll("[data-i]").forEach((k) => (k.onclick = () => select(+k.dataset.i)));
+  $("groups").querySelectorAll("[data-a]").forEach((btn) => (btn.onclick = () => {
+    $("add-kind").value = "action"; $("add-action").value = btn.dataset.a; tab("add"); addChanged(); $("add-keys").focus();
+  }));
 }
 
 // ----- keyboard ------------------------------------------------------------
@@ -435,29 +591,32 @@ $("add-go").onclick = () => {
   const only = [...$("add-only").querySelectorAll("input:checked")].map((i) => i.value);
   if (only.length) block += `only = [${only.map(q).join(", ")}]\n`;
   ed.value = ed.value.replace(/\s*$/, "\n") + block;
+  const file = cur;
   $("add-keys").value = "";
   check();
   tab("binds");
-  setTimeout(() => select(S.binds.length - 1), 300);
+  setTimeout(() => { const last = S.binds.filter((b) => b.file === file).pop(); if (last) select(last.index); }, 300);
 };
 
 // ----- save, revert, apply -------------------------------------------------
 async function save() {
-  if (ed.value === saved) return;
-  try { show(await api("save", ed.value)); saved = ed.value; dirty(); }
+  buf[cur] = ed.value;
+  const edits = Object.fromEntries(changed().map((p) => [p, buf[p]]));
+  if (!Object.keys(edits).length) return;
+  try { const s = await api("save", JSON.stringify(edits)); Object.assign(saved, edits); show(s); }
   catch (e) { dialog("Could not save", `<pre>${esc(e.message)}</pre>`, [["Close"]]); }
 }
 $("save").onclick = save;
 $("revert").onclick = () => { if (confirm("Throw away your unsaved edits?")) load(); };
 $("apply").onclick = async () => {
-  if (ed.value !== saved) await save();
+  if (changed().length) await save();
   const r = await api("apply", "dry-run");
   if (!r.ok) return dialog("Can't apply", `<pre>${esc(r.log)}</pre>`, [["Close"]]);
   const diff = r.log.trim();
   dialog("Apply: these files change", diff ? `<pre>${diff.split("\n").map((l) => l.startsWith("+") && !l.startsWith("+++") ? `<span class="add">${esc(l)}</span>` :
     l.startsWith("-") && !l.startsWith("---") ? `<span class="del">${esc(l)}</span>` : esc(l) + "\n").join("")}</pre>
     <p class="muted">Files Keylex didn't write are backed up once as <code>*.keylex-backup</code>. GNOME settings change right away.</p>` : "<p>Everything is up to date.</p>",
-    diff ? [["Cancel"], ["Apply now", async () => { const a = await api("apply", "write"); dialog(a.ok ? "Applied" : "Apply failed", `<pre>${esc(a.log)}</pre>`, [["Close"]]); show(await api("check", ed.value)); return true; }, true]] : [["Close"]]);
+    diff ? [["Cancel"], ["Apply now", async () => { const a = await api("apply", "write"); dialog(a.ok ? "Applied" : "Apply failed", `<pre>${esc(a.log)}</pre>`, [["Close"]]); show(await api("check", JSON.stringify(buf))); return true; }, true]] : [["Close"]]);
 };
 
 function dialog(title, html, buttons) {
@@ -485,8 +644,8 @@ ed.addEventListener("input", check);
 ed.addEventListener("keydown", (e) => {
   if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "  "); }
 });
-window.addEventListener("focus", () => { if (ed.value === saved) load(); });
-window.addEventListener("beforeunload", (e) => { if (ed.value !== saved) e.preventDefault(); });
+window.addEventListener("focus", () => { if (!changed().length) load(); });
+window.addEventListener("beforeunload", (e) => { if (changed().length) e.preventDefault(); });
 // Links like #keyboard:super+shift open a tab (and set the modifiers).
 const [startTab, startMods] = location.hash.slice(1).split(":");
 if (startTab && $("tab-" + startTab)) tab(startTab);
